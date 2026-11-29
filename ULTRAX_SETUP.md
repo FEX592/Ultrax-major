@@ -28,7 +28,7 @@ The installer skips dependency lifecycle scripts because native packages such as
 
 ## Bailey / plogme updates
 
-Every `npm start` runs `npm run update:bailey` first. That command downloads only the newest revision from `https://github.com/crysnovax/bailey` (`main`) with `npm pack` and replaces only the `plogme` directory, without re-installing the whole dependency tree or rewriting `package.json` and the lockfiles. The candidate must successfully expose the bot socket before it is accepted; if it is malformed or GitHub/npm is temporarily unavailable, the updater restores the previous working version and starts the bot.
+Every `npm start` runs `npm run update:bailey` first. The updater runs the literal `npm i plogme` command, so npm checks the registry and installs the latest published `plogme` package at every startup rather than using a fixed version or a GitHub checkout. If npm is temporarily unavailable, the updater logs a warning and starts with the package already installed.
 
 For an emergency or offline start, set `ULTRAX_SKIP_BAILEYS_UPDATE=1` before running `npm start`.
 
@@ -47,7 +47,7 @@ The project uses `better-sqlite3` 13.0.3, which supports Node 24. On Termux, the
 
 The optional `bgutil-pot` provider is protected by a circuit breaker. After repeated internal provider errors, it is paused for 10 minutes and the existing YouTube fallback methods continue to run. This prevents repeated provider warnings from flooding the console while the provider is unhealthy.
 
-Because this intentionally follows the upstream `main` branch, a breaking upstream change can affect the bot at startup. If you need reproducible deployments, remove the skip-free updater and pin a tested Git commit instead.
+Because this intentionally follows the latest npm publication, a breaking package change can affect the bot at startup. If you need reproducible deployments, set `ULTRAX_SKIP_BAILEYS_UPDATE=1` and install a tested package version separately.
 
 ## Configuration contract
 

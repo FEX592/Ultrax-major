@@ -9,6 +9,8 @@ This repository contains the ULTRAX-MAJOR bot source. Runtime credentials and pe
 3. Review [ULTRAX_SETUP.md](ULTRAX_SETUP.md) for runtime and Termux notes.
 4. Start with `npm start`.
 
+Each `npm start` runs `npm i plogme` before launching, keeping the Baileys-compatible package on the latest npm publication. Set `ULTRAX_SKIP_BAILEYS_UPDATE=1` for an offline or emergency start with the currently installed package.
+
 ### Fresh Termux installation
 
 In Termux, install the system packages, clone the repository, and run its installer:
