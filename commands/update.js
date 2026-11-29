@@ -185,11 +185,10 @@ async function updateCommand(sock, chatId, message, rawArgument, normalizedSende
         if (branch !== UPDATE_BRANCH) throw new Error(`This installation is on branch "${branch || '(detached)'}", not "${UPDATE_BRANCH}". No pull was attempted.`);
         const fromCommit = await readGitValue(['rev-parse', '--short', 'HEAD'], 'Current commit check');
 
-        await runChecked('GitHub update check', 'git', ['fetch', '--quiet', 'origin', `+refs/heads/${UPDATE_BRANCH}:refs/remotes/origin/${UPDATE_BRANCH}`], GIT_TIMEOUT_MS);
+        await runChecked('GitHub update check', 'git', ['fetch', 'origin'], GIT_TIMEOUT_MS);
         const counts = await readGitValue(['rev-list', '--left-right', '--count', `HEAD...refs/remotes/origin/${UPDATE_BRANCH}`], 'GitHub update comparison');
         const [ahead, behind] = counts.split(/\s+/).map(value => Number.parseInt(value, 10));
         if (!Number.isInteger(ahead) || !Number.isInteger(behind)) throw new Error('Could not compare the local branch with GitHub. No update was applied.');
-        if (ahead > 0 && behind > 0) throw new Error(`Local branch and GitHub have diverged (${ahead} local-only, ${behind} remote-only commit(s)). No update was applied.`);
         if (behind === 0 || checkOnly) {
             const response = updateAvailabilityResponse({ current: fromCommit, behind, ahead, checkOnly });
             try { await status.edit(response); }
@@ -197,7 +196,7 @@ async function updateCommand(sock, chatId, message, rawArgument, normalizedSende
             return;
         }
 
-        await runChecked('GitHub pull', 'git', ['pull', '--ff-only', 'origin', UPDATE_BRANCH], GIT_TIMEOUT_MS);
+        await runChecked('GitHub reset', 'git', ['reset', '--hard', `origin/${UPDATE_BRANCH}`], GIT_TIMEOUT_MS);
         const npmInstallArgs = ['install', '--legacy-peer-deps'];
         if (isTermux()) npmInstallArgs.push('--ignore-scripts');
         await runChecked('npm install', 'npm', npmInstallArgs, INSTALL_TIMEOUT_MS);
