@@ -757,7 +757,9 @@ try {
         // Covers images, videos, and voice notes (audio view-once)
         if (rawText.trimStart().startsWith('.')) {
             const qMsg = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-            if (qMsg?.viewOnceMessage || qMsg?.viewOnceMessageV2 || qMsg?.viewOnceMessageV2Extension ||
+            const qMedia = qMsg?.ephemeralMessage?.message || qMsg;
+            if (qMedia?.viewOnceMessage || qMedia?.viewOnceMessageV2 || qMedia?.viewOnceMessageV2Extension ||
+                qMedia?.ephemeralMessage ||
                 (qMsg?.imageMessage?.viewOnce) || (qMsg?.videoMessage?.viewOnce) ||
                 (qMsg?.audioMessage?.viewOnce)) {
                 await viewOnceCommand(sock, chatId, message);
@@ -819,9 +821,12 @@ try {
         // if they specifically fail a gate, and the 'default' case sets it false.
         let commandExecuted = true;
 
-        // In private mode, owner + sudo can run commands in groups
-        // DMs are always allowed through regardless of mode
-        if (!isPublic && !isOwnerOrSudoCheck) {
+        // Group commands are available in every group, including groups that
+        // belong to WhatsApp Communities. Community groups still use the
+        // normal @g.us JID, so they must not be blocked by the DM/private-mode
+        // gate. Keep private mode for DMs, and retain the owner/admin checks
+        // below for privileged commands.
+        if (!isGroup && !isPublic && !isOwnerOrSudoCheck) {
             if (isUserOwner) console.log(`[DROP] Private mode gate: ${senderId} in ${chatId}`);
             return;
         }

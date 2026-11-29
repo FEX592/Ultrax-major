@@ -1,10 +1,7 @@
-const fs   = require('fs');
-const path = require('path');
 const { downloadContentFromMessage } = require('../lib/baileys');
+const { getMediaInfo, readCached, writeCached } = require('../lib/viewOnceMedia');
 
 const { errorBox } = require('../lib/styleBox');
-const VIEWONCE_DIR = './data/viewonce';
-
 async function viewonceCommand(sock, chatId, message) {
     const contextInfo = message.message?.extendedTextMessage?.contextInfo;
     const quoted      = contextInfo?.quotedMessage;
@@ -17,38 +14,13 @@ async function viewonceCommand(sock, chatId, message) {
         );
     }
 
-    // ── Unwrap view-once wrapper ───────────────────────────────────────────────
-    const vOnceWrapper = quoted.viewOnceMessage?.message
-                      || quoted.viewOnceMessageV2?.message
-                      || quoted.viewOnceMessageV2Extension?.message;
-
-    const inner = vOnceWrapper || quoted;
-
-    const isViewOnceImage = !!(inner.imageMessage && (inner.imageMessage.viewOnce || vOnceWrapper));
-    const isViewOnceVideo = !!(inner.videoMessage && (inner.videoMessage.viewOnce || vOnceWrapper));
-    const isViewOnceAudio = !!(inner.audioMessage && (inner.audioMessage.viewOnce || vOnceWrapper));
-
-    if (!isViewOnceImage && !isViewOnceVideo && !isViewOnceAudio) {
+    const media = getMediaInfo(quoted);
+    if (!media) {
         return sock.sendMessage(
             chatId,
             { text: errorBox('that message is not view-once.') },
             { quoted: message }
         );
-    }
-
-    let mediaProto, mediaType, ext;
-    if (isViewOnceImage) {
-        mediaProto = inner.imageMessage;
-        mediaType  = 'image';
-        ext        = 'jpg';
-    } else if (isViewOnceVideo) {
-        mediaProto = inner.videoMessage;
-        mediaType  = 'video';
-        ext        = 'mp4';
-    } else {
-        mediaProto = inner.audioMessage;
-        mediaType  = 'audio';
-        ext        = 'ogg';
     }
 
     const ownerJid  = sock.user.id.split(':')[0] + '@s.whatsapp.net';
@@ -59,9 +31,8 @@ async function viewonceCommand(sock, chatId, message) {
 
         // ── 1. Read from disk cache (survives viewing + session restarts) ────
         if (stanzaId) {
-            const cached = path.join(VIEWONCE_DIR, `${stanzaId}.${ext}`);
-            if (fs.existsSync(cached)) {
-                buffer = fs.readFileSync(cached);
+            buffer = readCached(stanzaId, media.ext);
+            if (buffer) {
                 console.log('[VIEWONCE] loaded from disk cache, size:', buffer.length);
             }
         }
@@ -69,17 +40,14 @@ async function viewonceCommand(sock, chatId, message) {
         // ── 2. Fallback: try live download (only works before URL expires) ───
         if (!buffer) {
             try {
-                const stream = await downloadContentFromMessage(mediaProto, mediaType);
+                const stream = await downloadContentFromMessage(media.mediaProto, media.mediaType);
                 const chunks = [];
                 for await (const chunk of stream) chunks.push(chunk);
                 buffer = Buffer.concat(chunks);
                 console.log('[VIEWONCE] downloaded live, size:', buffer?.length);
 
                 // Save to cache so future .vv calls work
-                if (buffer && buffer.length > 0 && stanzaId) {
-                    if (!fs.existsSync(VIEWONCE_DIR)) fs.mkdirSync(VIEWONCE_DIR, { recursive: true });
-                    fs.writeFileSync(path.join(VIEWONCE_DIR, `${stanzaId}.${ext}`), buffer);
-                }
+                if (buffer && buffer.length > 0 && stanzaId) writeCached(stanzaId, media.ext, buffer);
             } catch (e) {
                 console.log('[VIEWONCE] live download failed:', e.message);
             }
@@ -94,14 +62,14 @@ async function viewonceCommand(sock, chatId, message) {
         }
 
         // ── Send to owner DM ─────────────────────────────────────────────────
-        if (isViewOnceImage) {
+        if (media.mediaType === 'image') {
             await sock.sendMessage(ownerJid, { image: buffer, caption: '*🔓 View-Once Image Unlocked*' });
-        } else if (isViewOnceVideo) {
+        } else if (media.mediaType === 'video') {
             await sock.sendMessage(ownerJid, { video: buffer, caption: `「————————————————————✧————————————————————」\n*🔓 View-Once Video Unlocked*\n「——————————————————————————————————————————」` });
         } else {
             await sock.sendMessage(ownerJid, {
                 audio: buffer,
-                mimetype: mediaProto.mimetype || 'audio/ogg; codecs=opus',
+                mimetype: media.mediaProto.mimetype || 'audio/ogg; codecs=opus',
                 ptt: true,
             });
         }
