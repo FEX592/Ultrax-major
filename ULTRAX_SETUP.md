@@ -22,7 +22,7 @@ Open a fresh Termux session and enter:
 ultrax
 ```
 
-The bot starts in the foreground. Keep the Termux session open while it runs; exiting or closing the session stops the process. The first run may request WhatsApp pairing. Later runs reuse the saved session as long as the session files remain in the bot folder. Do not delete `sessions/` or `session/` when reinstalling.
+The bot starts in the foreground. Keep the Termux session open while it runs; exiting or closing the session stops the process. After a successful `.update`, the `ultrax` launcher detects the bot's controlled restart code and starts it again. The supervisor also retries unexpected runtime crashes with a capped backoff, then stops after five failures in ten minutes to avoid a crash loop. The first run may request WhatsApp pairing. Later runs reuse the saved session as long as the session files remain in the bot folder. Do not delete `sessions/` or `session/` when reinstalling.
 
 The installer skips dependency lifecycle scripts because native packages such as Sharp may not provide an Android-compatible build. `better-sqlite3` is built separately when possible. Sharp-powered image features can remain unavailable on Android, as described in [TERMUX-SHARP-NOTE.md](TERMUX-SHARP-NOTE.md).
 

@@ -15,6 +15,10 @@ const GIT_TIMEOUT_MS = 2 * 60 * 1000;
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 let updateInProgress = false;
 
+function isTermux() {
+    return Boolean(process.env.PREFIX && /\/data\/data\/com\.termux\/files\/usr\/?$/.test(process.env.PREFIX));
+}
+
 function configuredOwnerJid() {
     const number = String(settings.ownerNumber || '').replace(/\D/g, '');
     return number ? `${number}@s.whatsapp.net` : null;
@@ -192,7 +196,12 @@ async function updateCommand(sock, chatId, message, rawArgument, normalizedSende
         }
 
         await runChecked('GitHub pull', 'git', ['pull', '--ff-only', 'origin', UPDATE_BRANCH], GIT_TIMEOUT_MS);
-        await runChecked('npm install', 'npm', ['install'], INSTALL_TIMEOUT_MS);
+        const npmInstallArgs = ['install', '--legacy-peer-deps'];
+        if (isTermux()) npmInstallArgs.push('--ignore-scripts');
+        await runChecked('npm install', 'npm', npmInstallArgs, INSTALL_TIMEOUT_MS);
+        if (isTermux()) {
+            await runChecked('SQLite native binding build', 'npm', ['rebuild', 'better-sqlite3', '--build-from-source'], INSTALL_TIMEOUT_MS);
+        }
 
         const toCommit = await readGitValue(['rev-parse', '--short', 'HEAD'], 'Updated commit check');
         try {

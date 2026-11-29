@@ -132,6 +132,9 @@ function ensureSingleOwner(phone) {
 async function startSingleSupervisor() {
     let runtime = null;
     let updateRestarting = false;
+    const runtimeFailureTimes = [];
+    const runtimeRestartWindowMs = 10 * 60 * 1000;
+    const maxRuntimeRestarts = 5;
 
     // Show the bot's own artwork before waiting for input. Previously this
     // lived only in the forked runtime, so a closed panel stdin prevented the
@@ -176,7 +179,26 @@ async function startSingleSupervisor() {
             }, 1200);
         });
         runtime.on('exit', (code, signal) => {
-            if (!updateRestarting) console.log(`[STATUS] Single runtime exited (code=${code} signal=${signal || 'none'}).`);
+            if (updateRestarting) return;
+            console.log(`[STATUS] Single runtime exited (code=${code} signal=${signal || 'none'}).`);
+            if (code === 0 && !signal) return;
+
+            const now = Date.now();
+            while (runtimeFailureTimes.length && now - runtimeFailureTimes[0] > runtimeRestartWindowMs) {
+                runtimeFailureTimes.shift();
+            }
+            if (runtimeFailureTimes.length >= maxRuntimeRestarts) {
+                console.error(`[FATAL] Single runtime failed ${maxRuntimeRestarts} times within 10 minutes; stopping automatic restarts.`);
+                process.exit(1);
+                return;
+            }
+
+            runtimeFailureTimes.push(now);
+            const delayMs = Math.min(1000 * (2 ** (runtimeFailureTimes.length - 1)), 15000);
+            console.error(`[RECOVERY] Restarting the Single runtime in ${Math.round(delayMs / 1000)}s (${runtimeFailureTimes.length}/${maxRuntimeRestarts}).`);
+            setTimeout(() => {
+                if (!updateRestarting) launch();
+            }, delayMs);
         });
     };
 
