@@ -52,7 +52,7 @@ async function run() {
     };
     try {
         const message = { key: { remoteJid: '123@g.us', id: `download_${process.pid}` }, message: {} };
-        const media = { mediaType: 'image', mediaProto: {}, message: {} };
+        const media = { mediaType: 'image', mediaProto: { mediaKey: Buffer.from('key'), url: 'https://example.invalid/media' }, message: {} };
         const [first, second] = await Promise.all([
             mediaLib.downloadMediaBufferShared(message, media),
             mediaLib.downloadMediaBufferShared(message, media),
@@ -79,7 +79,7 @@ async function run() {
     try {
         const staleMessage = {
             key: { remoteJid: '123@g.us', id: 'stale_view_once' },
-            message: { viewOnceMessageV2: { message: { imageMessage: { url: 'expired' } } } },
+            message: { viewOnceMessageV2: { message: { imageMessage: { url: 'expired', mediaKey: Buffer.from('key') } } } },
         };
         const staleMedia = mediaLib.getMediaInfo(staleMessage);
         const refreshed = await mediaLib.downloadMediaBufferShared(staleMessage, staleMedia, {
@@ -91,6 +91,28 @@ async function run() {
         });
         assert.strictEqual(refreshed.toString(), 'refreshed', 'expired media should retry after re-upload');
         assert.strictEqual(reuploadCount, 1, 'expired media should request one re-upload');
+    } finally {
+        Module._load = originalLoad;
+    }
+
+    Module._load = function(request, parent, isMain) {
+        if (request === './baileys' && parent?.filename?.endsWith('/lib/viewOnceMedia.js')) {
+            return { downloadContentFromMessage: async () => { throw new Error('should not download stub'); } };
+        }
+        return originalLoad.call(this, request, parent, isMain);
+    };
+    try {
+        const unavailable = {
+            key: { remoteJid: '123@g.us', id: 'unavailable_view_once' },
+            message: { viewOnceMessageV2: { message: { imageMessage: { mediaKey: null } } } },
+        };
+        const unavailableMedia = mediaLib.getMediaInfo(unavailable);
+        await assert.rejects(
+            () => mediaLib.downloadMediaBufferShared(unavailable, unavailableMedia, {
+                reuploadRequest: async () => { throw new Error('re-upload must not run'); },
+            }),
+            /without media key or download path/
+        );
     } finally {
         Module._load = originalLoad;
     }
