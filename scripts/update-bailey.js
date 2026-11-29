@@ -15,9 +15,9 @@ if (process.env.ULTRAX_SKIP_BAILEYS_UPDATE === '1') {
 }
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-console.log('[BAILEYS] Installing the latest published plogme package with: npm i plogme');
+console.log('[BAILEYS] Installing the latest published plogme package with: npm i plogme --no-save');
 
-const result = spawnSync(npm, ['i', 'plogme'], {
+const result = spawnSync(npm, ['i', 'plogme', '--no-save'], {
     cwd: process.cwd(),
     stdio: 'inherit',
     shell: false,
@@ -33,4 +33,9 @@ if (result.status !== 0) {
     process.exit(0);
 }
 
-console.log('[BAILEYS] Latest published plogme package is installed.');
+try {
+    const installedVersion = require('plogme/package.json').version;
+    console.log(`[BAILEYS] plogme ${installedVersion} is installed.`);
+} catch (error) {
+    console.warn(`[BAILEYS] npm reported success, but plogme could not be loaded: ${error.message}`);
+}

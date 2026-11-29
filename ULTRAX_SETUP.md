@@ -28,7 +28,7 @@ The installer skips dependency lifecycle scripts because native packages such as
 
 ## Bailey / plogme updates
 
-Every `npm start` runs `npm run update:bailey` first. The updater runs the literal `npm i plogme` command, so npm checks the registry and installs the latest published `plogme` package at every startup rather than using a fixed version or a GitHub checkout. If npm is temporarily unavailable, the updater logs a warning and starts with the package already installed.
+Every `npm start` runs `npm run update:bailey` first. The updater runs `npm i plogme --no-save`, so npm checks the registry and installs the latest published `plogme` package at every startup without rewriting the manifest to a resolved version or using a GitHub checkout. If npm is temporarily unavailable, the updater logs a warning and starts with the package already installed.
 
 For an emergency or offline start, set `ULTRAX_SKIP_BAILEYS_UPDATE=1` before running `npm start`.
 
