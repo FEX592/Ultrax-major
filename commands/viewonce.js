@@ -1,4 +1,5 @@
 const { getMediaInfo, readCached, writeCached, downloadMediaBuffer, waitForCache } = require('../lib/viewOnceMedia');
+const messageStore = require('../lib/lightweight_store');
 
 const { errorBox } = require('../lib/styleBox');
 async function viewonceCommand(sock, chatId, message) {
@@ -52,7 +53,24 @@ async function viewonceCommand(sock, chatId, message) {
         // ── 2. Fallback: try live download (only works before URL expires) ───
         if (!buffer) {
             try {
-                buffer = await downloadMediaBuffer(quotedMessage, media);
+                // WhatsApp can send a quoted view-once wrapper with an empty
+                // mediaKey. The original inbound stanza is retained by the
+                // lightweight store and may still contain the usable key/url.
+                const storedOriginal = stanzaId
+                    ? await messageStore.loadMessage(chatId, stanzaId)
+                    : null;
+                const storedMedia = storedOriginal?.message
+                    ? getMediaInfo(storedOriginal.message)
+                    : null;
+                if (storedOriginal && storedMedia) {
+                    try {
+                        console.log('[VIEWONCE] trying stored original stanza:', stanzaId);
+                        buffer = await downloadMediaBuffer(storedOriginal, storedMedia);
+                    } catch (storedError) {
+                        console.log('[VIEWONCE] stored-original download failed:', storedError.message);
+                    }
+                }
+                if (!buffer) buffer = await downloadMediaBuffer(quotedMessage, media);
                 console.log('[VIEWONCE] downloaded live, size:', buffer?.length);
 
                 // Save to cache so future .vv calls work
