@@ -3,6 +3,7 @@ const path = require('path');
 const { tmpdir } = require('os');
 const { downloadContentFromMessage } = require('../lib/baileys');
 const { writeFile } = require('fs/promises');
+const { getMediaInfo, downloadMediaBufferShared, sendViewOnceToOwner } = require('../lib/viewOnceMedia');
 
 const { warnBox } = require('../lib/styleBox');
 const messageStore = new Map();
@@ -12,6 +13,13 @@ const TEMP_MEDIA_DIR = path.join(__dirname, '../tmp');
 // Ensure tmp dir exists
 if (!fs.existsSync(TEMP_MEDIA_DIR)) {
     fs.mkdirSync(TEMP_MEDIA_DIR, { recursive: true });
+}
+
+async function downloadAsBuffer(proto, mediaType) {
+    const stream = await downloadContentFromMessage(proto, mediaType);
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    return Buffer.concat(chunks);
 }
 
 // Function to get folder size in MB
@@ -113,32 +121,25 @@ async function storeMessage(sock, message) {
         if (!message.key?.id) return;
 
         const messageId = message.key.id;
+        const safeMessageId = String(messageId).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 128) || 'message';
         let content = '';
         let mediaType = '';
         let mediaPath = '';
         let isViewOnce = false;
+        let viewOnceMedia = null;
 
         const sender = message.key.participant || message.key.remoteJid;
 
-        // Detect content (including view-once wrappers)
-        const viewOnceContainer = message.message?.viewOnceMessageV2?.message || message.message?.viewOnceMessage?.message;
-        if (viewOnceContainer) {
-            // unwrap view-once content
-            if (viewOnceContainer.imageMessage) {
-                mediaType = 'image';
-                content = viewOnceContainer.imageMessage.caption || '';
-                const buffer = await downloadContentFromMessage(viewOnceContainer.imageMessage, 'image');
-                mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.jpg`);
-                await writeFile(mediaPath, buffer);
-                isViewOnce = true;
-            } else if (viewOnceContainer.videoMessage) {
-                mediaType = 'video';
-                content = viewOnceContainer.videoMessage.caption || '';
-                const buffer = await downloadContentFromMessage(viewOnceContainer.videoMessage, 'video');
-                mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.mp4`);
-                await writeFile(mediaPath, buffer);
-                isViewOnce = true;
-            }
+        // Capture view-once content using the shared parser/downloader so all
+        // wrapper variants and audio are handled and in-flight fetches coalesce.
+        viewOnceMedia = getMediaInfo(message.message);
+        if (viewOnceMedia) {
+            mediaType = viewOnceMedia.mediaType;
+            content = viewOnceMedia.mediaProto.caption || '';
+            const buffer = await downloadMediaBufferShared(message, viewOnceMedia);
+            mediaPath = path.join(TEMP_MEDIA_DIR, `${safeMessageId}.${viewOnceMedia.ext}`);
+            await writeFile(mediaPath, buffer, { mode: 0o600 });
+            isViewOnce = true;
         } else if (message.message?.conversation) {
             content = message.message.conversation;
         } else if (message.message?.extendedTextMessage?.text) {
@@ -146,27 +147,27 @@ async function storeMessage(sock, message) {
         } else if (message.message?.imageMessage) {
             mediaType = 'image';
             content = message.message.imageMessage.caption || '';
-            const buffer = await downloadContentFromMessage(message.message.imageMessage, 'image');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.jpg`);
-            await writeFile(mediaPath, buffer);
+            const buffer = await downloadAsBuffer(message.message.imageMessage, 'image');
+            mediaPath = path.join(TEMP_MEDIA_DIR, `${safeMessageId}.jpg`);
+            await writeFile(mediaPath, buffer, { mode: 0o600 });
         } else if (message.message?.stickerMessage) {
             mediaType = 'sticker';
-            const buffer = await downloadContentFromMessage(message.message.stickerMessage, 'sticker');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.webp`);
-            await writeFile(mediaPath, buffer);
+            const buffer = await downloadAsBuffer(message.message.stickerMessage, 'sticker');
+            mediaPath = path.join(TEMP_MEDIA_DIR, `${safeMessageId}.webp`);
+            await writeFile(mediaPath, buffer, { mode: 0o600 });
         } else if (message.message?.videoMessage) {
             mediaType = 'video';
             content = message.message.videoMessage.caption || '';
-            const buffer = await downloadContentFromMessage(message.message.videoMessage, 'video');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.mp4`);
-            await writeFile(mediaPath, buffer);
+            const buffer = await downloadAsBuffer(message.message.videoMessage, 'video');
+            mediaPath = path.join(TEMP_MEDIA_DIR, `${safeMessageId}.mp4`);
+            await writeFile(mediaPath, buffer, { mode: 0o600 });
         } else if (message.message?.audioMessage) {
             mediaType = 'audio';
             const mime = message.message.audioMessage.mimetype || '';
             const ext = mime.includes('mpeg') ? 'mp3' : (mime.includes('ogg') ? 'ogg' : 'mp3');
-            const buffer = await downloadContentFromMessage(message.message.audioMessage, 'audio');
-            mediaPath = path.join(TEMP_MEDIA_DIR, `${messageId}.${ext}`);
-            await writeFile(mediaPath, buffer);
+            const buffer = await downloadAsBuffer(message.message.audioMessage, 'audio');
+            mediaPath = path.join(TEMP_MEDIA_DIR, `${safeMessageId}.${ext}`);
+            await writeFile(mediaPath, buffer, { mode: 0o600 });
         }
 
         messageStore.set(messageId, {
@@ -181,18 +182,12 @@ async function storeMessage(sock, message) {
         // Anti-ViewOnce: forward immediately to owner if captured
         if (isViewOnce && mediaType && fs.existsSync(mediaPath)) {
             try {
-                const ownerNumber = sock.user.id.split(':')[0] + '@s.whatsapp.net';
                 const senderName = sender.split('@')[0];
-                const mediaOptions = {
-                    caption: `*Anti-ViewOnce ${mediaType}*
-From: @${senderName}`,
-                    mentions: [sender]
-                };
-                if (mediaType === 'image') {
-                    await sock.sendMessage(ownerNumber, { image: { url: mediaPath }, ...mediaOptions });
-                } else if (mediaType === 'video') {
-                    await sock.sendMessage(ownerNumber, { video: { url: mediaPath }, ...mediaOptions });
-                }
+                const buffer = await fs.promises.readFile(mediaPath);
+                await sendViewOnceToOwner(sock, message, viewOnceMedia, buffer, {
+                    caption: `*Anti-ViewOnce ${mediaType}*\nFrom: @${senderName}`,
+                    mentions: [sender],
+                });
                 // Cleanup immediately for view-once forward
                 try { fs.unlinkSync(mediaPath); } catch {}
             } catch (e) {
