@@ -48,6 +48,13 @@ const convertStickerToImage = async (sock, quotedMessage, chatId) => {
         if (sharp) {
             await sharp(stickerFilePath).toFormat('png').toFile(outputImagePath);
         } else {
+            // jimp 1.6.1 has no WebP decoder plugin (@jimp/js-webp not installed).
+            // Stickers are WebP — decline gracefully instead of crashing.
+            const mime = stickerMessage.mimetype || 'image/webp';
+            if (mime.includes('webp')) {
+                await sock.sendMessage(chatId, { text: warnBox('*simage requires sharp for WebP stickers.* jimp fallback cannot decode WebP on this install.') });
+                return;
+            }
             const img = await jimp.read(stickerFilePath);
             const buf = await img.getBuffer(JimpMime.png);
             await fsPromises.writeFile(outputImagePath, buf);
