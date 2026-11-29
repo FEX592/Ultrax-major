@@ -121,7 +121,6 @@ async function normalizeToGifMp4(inputPath, outputPath, isAnimatedWebp) {
                 await execFileAsync(ff, [
                     '-y', '-f', 'concat', '-safe', '0', '-i', concatPath,
                     '-t', String(GIF_MAX_SECONDS),
-                    '-vsync', 'vfr',
                     ...scaleArgs,
                     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
                     outputPath
