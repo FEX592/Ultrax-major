@@ -1,5 +1,4 @@
-const { downloadContentFromMessage } = require('../lib/baileys');
-const { getMediaInfo, readCached, writeCached, waitForCache } = require('../lib/viewOnceMedia');
+const { getMediaInfo, readCached, writeCached, downloadMediaBuffer, waitForCache } = require('../lib/viewOnceMedia');
 
 const { errorBox } = require('../lib/styleBox');
 async function viewonceCommand(sock, chatId, message) {
@@ -44,10 +43,7 @@ async function viewonceCommand(sock, chatId, message) {
         // ── 2. Fallback: try live download (only works before URL expires) ───
         if (!buffer) {
             try {
-                const stream = await downloadContentFromMessage(media.mediaProto, media.mediaType);
-                const chunks = [];
-                for await (const chunk of stream) chunks.push(chunk);
-                buffer = Buffer.concat(chunks);
+                buffer = await downloadMediaBuffer({ message: quoted }, media);
                 console.log('[VIEWONCE] downloaded live, size:', buffer?.length);
 
                 // Save to cache so future .vv calls work
