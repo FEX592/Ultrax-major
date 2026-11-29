@@ -27,12 +27,9 @@ cd -- "$ROOT_DIR"
 printf '%s\n' 'Installing JavaScript dependencies (skipping unsupported platform install hooks)...'
 npm install --legacy-peer-deps --ignore-scripts
 
-printf '%s\n' 'Building the SQLite native binding for this Termux device...'
-if npm rebuild better-sqlite3 --build-from-source; then
-  printf '%s\n' 'SQLite native binding built successfully.'
-else
-  printf '%s\n' 'Warning: better-sqlite3 did not build. The bot may use its in-memory fallback; check the build output if persistent database features are needed.' >&2
-fi
+printf '%s\n' 'Skipping the optional SQLite native build so it cannot block Termux setup.'
+printf '%s\n' 'The bot can run in in-memory mode; chatbot history will not persist across restarts.'
+printf '%s\n' 'To try enabling persistent SQLite memory later, run: npm rebuild better-sqlite3 --build-from-source'
 
 LAUNCHER="$PREFIX/bin/ultrax"
 if [[ -e "$LAUNCHER" ]] && ! grep -qF '# ULTRAX_MANAGED_LAUNCHER' "$LAUNCHER"; then
@@ -67,7 +64,8 @@ chmod 755 "$TEMP_LAUNCHER"
 mv -f -- "$TEMP_LAUNCHER" "$LAUNCHER"
 trap - EXIT
 
-printf '\nInstallation complete. Open a new Termux session and run: ultrax\n'
+printf '\nInstallation complete. To start the bot now, run: ultrax\n'
+printf '%s\n' 'Run the same command in future Termux sessions to start the bot again.'
 printf 'Bot folder: %s\n' "$ROOT_DIR"
 printf '%s\n' 'The bot runs in the foreground; keep the Termux session open while it is running.'
 printf '%s\n' 'Sharp-powered image features may be unavailable on Android/Termux.'

@@ -14,9 +14,9 @@ git clone --branch main https://github.com/FEX592/Ultrax-Major.git "$HOME/Ultrax
 cd "$HOME/Ultrax-Major" && bash scripts/install-termux.sh
 ```
 
-The installer checks for Node.js 20 or newer, installs the JavaScript dependencies, attempts to build `better-sqlite3` for the device, and creates a `ultrax` launcher in Termux's `$PREFIX/bin`. That directory is on Termux's command path, so the launcher remains available in later sessions. If the repository is already cloned elsewhere, run `bash /path/to/Ultrax-Major/scripts/install-termux.sh` from that checkout instead; the launcher remembers that checkout's path.
+The installer checks for Node.js 20 or newer, installs the JavaScript dependencies, skips the optional `better-sqlite3` native build, and creates a `ultrax` launcher in Termux's `$PREFIX/bin`. Skipping compilation keeps setup from hanging or failing on unsupported devices. The bot falls back to in-memory chatbot history, which does not persist across restarts. The launcher remains available in later sessions. If the repository is already cloned elsewhere, run `bash /path/to/Ultrax-Major/scripts/install-termux.sh` from that checkout instead; the launcher remembers that checkout's path.
 
-Open a fresh Termux session and enter:
+After installation, start the bot by entering this command (and use the same command in later sessions):
 
 ```sh
 ultrax
@@ -24,7 +24,7 @@ ultrax
 
 The bot starts in the foreground. Keep the Termux session open while it runs; exiting or closing the session stops the process. After a successful `.update`, the `ultrax` launcher detects the bot's controlled restart code and starts it again. The supervisor also retries unexpected runtime crashes with a capped backoff, then stops after five failures in ten minutes to avoid a crash loop. The first run may request WhatsApp pairing. Later runs reuse the saved session as long as the session files remain in the bot folder. Do not delete `sessions/` or `session/` when reinstalling.
 
-The installer skips dependency lifecycle scripts because native packages such as Sharp may not provide an Android-compatible build. `better-sqlite3` is built separately when possible. Sharp-powered image features can remain unavailable on Android, as described in [TERMUX-SHARP-NOTE.md](TERMUX-SHARP-NOTE.md).
+The installer skips dependency lifecycle scripts because native packages such as Sharp may not provide an Android-compatible build. SQLite compilation is also skipped by default; if you want to try enabling persistent chatbot memory, run `npm rebuild better-sqlite3 --build-from-source` from the bot folder. A failed or unsupported build is optional and should not prevent the bot from running. Sharp-powered image features can remain unavailable on Android, as described in [TERMUX-SHARP-NOTE.md](TERMUX-SHARP-NOTE.md).
 
 ## Bailey / plogme updates
 
@@ -41,7 +41,7 @@ The `.menu` and `.help` commands use a short WhatsApp composing indicator instea
 
 ## SQLite native binding
 
-The project uses `better-sqlite3` 13.0.3, which supports Node 24. If the hosting panel disables dependency install scripts, run `npm rebuild better-sqlite3 --build-from-source` once after `npm ci --legacy-peer-deps`. The bot keeps its existing database file and falls back to memory only if the native binding cannot be loaded.
+The project uses `better-sqlite3` 13.0.3, which supports Node 24. On Termux, the installer and `.update` intentionally skip native compilation; chatbot history then stays in memory and is lost on restart. To try enabling SQLite persistence manually, run `npm rebuild better-sqlite3 --build-from-source` from the bot folder. On other hosting environments where install scripts are disabled, run that command once after `npm ci --legacy-peer-deps`. If the binding cannot be loaded, the bot's memory manager falls back to in-memory mode.
 
 ## YouTube PO-token provider
 

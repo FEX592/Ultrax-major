@@ -121,6 +121,7 @@ async function notifyOwnerOfUpdate(sock, senderId, fromCommit, toCommit) {
             `┃ Before: ${fromCommit}`,
             `┃ After: ${toCommit}`,
             '┃ Dependencies installed with npm install.',
+            ...(isTermux() ? ['┃ SQLite build skipped on Termux; memory may be in-memory only.'] : []),
             '┃ The bot is handing off for a clean restart.',
             '╰━━━[ _𝐮𝐥𝐭𝐫𝐚𝐱-𝐦𝐚𝐣𝐨𝐫 𝐛𝐨𝐭_ ]━━━',
         ].join('\n'),
@@ -147,7 +148,8 @@ function updateAvailabilityResponse({ current, behind, ahead, checkOnly }) {
 
 function updateCompleteResponse(fromCommit, toCommit) {
     const changed = fromCommit === toCommit ? 'GitHub main was already current.' : `Updated ${fromCommit} → ${toCommit}.`;
-    return successBox('GitHub update ready.', `${changed}\nDependencies installed with npm install.\n\nRequesting a clean restart. The host should relaunch the configured npm start command.`);
+    const sqliteNote = isTermux() ? '\nTermux SQLite build skipped; memory may be in-memory only.' : '';
+    return successBox('GitHub update ready.', `${changed}\nDependencies installed with npm install.${sqliteNote}\n\nRequesting a clean restart. The host should relaunch the configured npm start command.`);
 }
 
 function updateFailedResponse(error) {
@@ -199,9 +201,6 @@ async function updateCommand(sock, chatId, message, rawArgument, normalizedSende
         const npmInstallArgs = ['install', '--legacy-peer-deps'];
         if (isTermux()) npmInstallArgs.push('--ignore-scripts');
         await runChecked('npm install', 'npm', npmInstallArgs, INSTALL_TIMEOUT_MS);
-        if (isTermux()) {
-            await runChecked('SQLite native binding build', 'npm', ['rebuild', 'better-sqlite3', '--build-from-source'], INSTALL_TIMEOUT_MS);
-        }
 
         const toCommit = await readGitValue(['rev-parse', '--short', 'HEAD'], 'Updated commit check');
         try {
