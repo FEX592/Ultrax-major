@@ -8,11 +8,10 @@ async function funMenu(sock, chatId, message) {
 `╭━━━━[ 🎭 *ғun commands* ]━━━━
 ┃ ⌬ .ship <number>
 ┃ ⌬ .compliment @user
-┃ ⌬ .ғlirt
-┃ ⌬ .wasted @user
-┃ ⌬ .shayari
+┃ ⌬ .flirt
+┃ ⌬ .waste @user
+┃ ⌬ .shayari / .shayri
 ┃ ⌬ .character @user
-┃ ⌬ .goodnight
 ┃ ⌬ .simp @user
 ┃ ⌬ .roseday
 ┃ ⌬ .insult @user

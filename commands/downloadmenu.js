@@ -6,14 +6,14 @@ async function downloadMenu(sock, chatId, message) {
     try {
         const text =
 `╭━━━━[ 💾 *downloader* ]━━━━
-┃ ⌬ .ғacebook <link>
+┃ ⌬ .facebook / .fb <link>
 ┃ ⌬ .play <song_name>
 ┃ ⌬ .tiktok <link>
 ┃ ⌬ .video <song_name>
-┃ ⌬ .spotiғy <query>
-┃ ⌬ .instagram <link>
-┃ ⌬ .song <song_name>
-┃ ⌬ .pinterest <url>
+┃ ⌬ .spotify <track link>
+┃ ⌬ .instagram / .insta / .ig <link>
+┃ ⌬ .song / .mp3 / .ytmp3 / .music <song_name>
+┃ ⌬ .pinterest / .pin / .pindl <url>
 ╰━━━━[ _Download from social media 📥_ ]━━━━`;
         await sendMenu(sock, chatId, message, text);
     } catch (err) {

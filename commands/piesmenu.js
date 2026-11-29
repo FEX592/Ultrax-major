@@ -6,15 +6,8 @@ async function piesMenu(sock, chatId, message) {
     try {
         const text =
 `╭━━━━[ 🌍 *pies commands* ]━━━━
-┃ ⌬ .hijab
-┃ ⌬ .china
-┃ ⌬ .pies <country>
-┃ ⌬ .korea
-┃ ⌬ .japan
-┃ ⌬ .indonesia
-┃ ⌬ .vietnam
-┃ ⌬ .thailand
-┃ ⌬ .malaysia
+┃ ⌬ .pies <india|malaysia|thailand|china|indonesia|japan|korea|vietnam>
+┃ ⌬ .hijab / .china / .indonesia / .japan / .korea
 ╰━━━━[ _Random pictures from countries 🌏_ ]━━━━`;
         await sendMenu(sock, chatId, message, text);
     } catch (err) {

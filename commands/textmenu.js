@@ -10,13 +10,12 @@ async function textMenu(sock, chatId, message) {
 ┃ ⌬ .snow <text>
 ┃ ⌬ .glitch <text>
 ┃ ⌬ .matrix <text>
-┃ ⌬ .𝟛d-space <text>
 ┃ ⌬ .thunder <text>
 ┃ ⌬ .light <text>
 ┃ ⌬ .ice <text>
 ┃ ⌬ .arena <text>
 ┃ ⌬ .1917 <text>
-┃ ⌬ .ғire <text>
+┃ ⌬ .fire <text>
 ┃ ⌬ .hacker <text>
 ┃ ⌬ .metallic <text>
 ┃ ⌬ .purple <text>

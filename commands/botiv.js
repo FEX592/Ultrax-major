@@ -13,7 +13,7 @@
  *                          any of the three get normalized through ffmpeg
  *                          into one consistent silent, looping mp4 and set
  *                          as the menu gif.
- *   .botiv reset        → go back to the default assets/bot_image.jpg
+ *   .botiv reset        → go back to the bundled default menu GIF
  */
 
 const fs   = require('fs');
@@ -29,13 +29,15 @@ const { successBox, errorBox, infoBox, usageBox, denyBox } = require('../lib/sty
 const CONFIG_PATH  = path.join(process.cwd(), 'data', 'botimage.json');
 const ASSETS_DIR   = path.join(process.cwd(), 'assets');
 const DEFAULT_IMG  = 'assets/bot_image.jpg';
+const DEFAULT_GIF  = 'assets/botmenu_default.mp4';
+const DEFAULT_MEDIA_PATHS = new Set([DEFAULT_IMG, DEFAULT_GIF].map(filePath => path.resolve(process.cwd(), filePath)));
 const GIF_MAX_SECONDS = 10; // keep the menu gif short — this plays on every .menu call
 const DOWNLOAD_TIMEOUT_MS = 60000; // WhatsApp CDN fetch — no built-in timeout of its own
 const FFMPEG_TIMEOUT_MS   = 60000; // safety cap per ffmpeg invocation
 
 function loadConfig() {
     try { return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')); }
-    catch { return { type: 'image', path: DEFAULT_IMG }; }
+    catch { return { type: 'gif', path: DEFAULT_GIF }; }
 }
 
 function saveConfig(type, filePath) {
@@ -180,12 +182,12 @@ async function botivCommand(sock, chatId, msg) {
             await sock.sendMessage(chatId, {
                 text: usageBox('.botiv', [
                     `Current media: *${cfg.type?.toUpperCase() || 'IMAGE'}*`,
-                    `File: ${cfg.path || DEFAULT_IMG}`,
+                    `File: ${cfg.path || DEFAULT_GIF}`,
                     '',
                     '• .botiv image   → reply to an image to set it',
                     '• .botiv video   → reply to a video to set it',
                     '• .botiv gif     → reply to a video, animated sticker, or gif to set it',
-                    '• .botiv reset   → restore default bot_image.jpg',
+                    '• .botiv reset   → restore the bundled default menu GIF',
                 ])
             }, { quoted: msg });
             return;
@@ -193,9 +195,9 @@ async function botivCommand(sock, chatId, msg) {
 
         // ── Reset to default ────────────────────────────────────────────────
         if (action === 'reset') {
-            saveConfig('image', DEFAULT_IMG);
+            saveConfig('gif', DEFAULT_GIF);
             await sock.sendMessage(chatId, {
-                text: successBox('Menu media reset to default.', `Using: ${DEFAULT_IMG}`)
+                text: successBox('Menu media reset to default GIF.', `Using: ${DEFAULT_GIF}`)
             }, { quoted: msg });
             return;
         }
@@ -318,8 +320,9 @@ async function botivCommand(sock, chatId, msg) {
 
         // Delete old custom file if it exists and isn't the default
         const old = loadConfig();
-        if (old.path && old.path !== DEFAULT_IMG && fs.existsSync(path.join(process.cwd(), old.path))) {
-            try { fs.unlinkSync(path.join(process.cwd(), old.path)); } catch (_) {}
+        const oldMediaPath = old.path ? path.resolve(process.cwd(), old.path) : '';
+        if (oldMediaPath && !DEFAULT_MEDIA_PATHS.has(oldMediaPath) && fs.existsSync(oldMediaPath)) {
+            try { fs.unlinkSync(oldMediaPath); } catch (_) {}
         }
 
         saveConfig(action, `assets/${fileName}`);

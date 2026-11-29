@@ -11,11 +11,13 @@ async function animeMenu(sock, chatId, message) {
 ┃ ⌬ .wink
 ┃ ⌬ .nom
 ┃ ⌬ .poke
-┃ ⌬ .ғacepalm
+┃ ⌬ .facepalm / .face-palm
 ┃ ⌬ .cry
 ┃ ⌬ .hug
 ┃ ⌬ .anime <query>
 ┃ ⌬ .animu <category>
+┃ ⌬ .animuquote
+┃ ⌬ .loli
 ╰━━━━[ _Anime stickers & search 🫣_ ]━━━━`;
         await sendMenu(sock, chatId, message, text);
     } catch (err) {

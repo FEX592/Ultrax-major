@@ -17,17 +17,17 @@ function getGreeting() {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// ── Load config — returns { type: 'image'|'video', path: 'assets/...' } ──────
+// ── Load config — returns { type: 'image'|'video'|'gif', path: 'assets/...' } ─
 function loadMediaConfig() {
     const configPath = path.join(__dirname, '../data/botimage.json');
     try {
-        if (!fs.existsSync(configPath)) return { type: 'text', path: '' };
+        if (!fs.existsSync(configPath)) return { type: 'gif', path: 'assets/botmenu_default.mp4' };
         const data = JSON.parse(fs.readFileSync(configPath, 'utf8'));
         // Support old format { image: '...' } and new format { type, path }
         if (data.path) return { type: data.type || 'image', path: data.path };
         if (data.image) return { type: 'image', path: data.image };
-        return { type: 'text', path: '' };
-    } catch { return { type: 'text', path: '' }; }
+        return { type: 'gif', path: 'assets/botmenu_default.mp4' };
+    } catch { return { type: 'gif', path: 'assets/botmenu_default.mp4' }; }
 }
 
 async function menuCommand(sock, chatId, message) {
@@ -76,7 +76,9 @@ async function menuCommand(sock, chatId, message) {
 │ ⌬ .textmenu
 │ ⌬ .downloader
 │ ⌬ .miscmenu
+│ ⌬ .funmenu
 │ ⌬ .animemenu
+│ ⌬ .developer
 └────────────────⟢`;
         const contextInfo = { mentionedJid: [senderJid] };
         const cfg = loadMediaConfig();

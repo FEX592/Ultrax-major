@@ -20,11 +20,12 @@ async function miscMenu(sock, chatId, message) {
 ┃ ⌬ .ytcomment
 ┃ ⌬ .glass
 ┃ ⌬ .horny
-┃ ⌬ .its-so-stupid
+┃ ⌬ .its-so-stupid / .itssostupid / .iss
 ┃ ⌬ .namecard
 ┃ ⌬ .circle
 ┃ ⌬ .simpcard
 ┃ ⌬ .tonikawa
+┃ ⌬ .take / .steal (reply sticker)
 ┃ ⌬ .tourl (reply media)
 ╰━━━━[ _Create silly cards with whoever you wish 😅_ ]━━━━`;
         await sendMenu(sock, chatId, message, text);

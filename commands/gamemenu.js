@@ -10,15 +10,21 @@ async function gameMenu(sock, chatId, message) {
 ┃ ⌬ .hangman
 ┃ ⌬ .truth
 ┃ ⌬ .dare
-┃ ⌬ .tictactoe @user
-┃      ⌬ .leaderboard / lb
+┃ ⌬ .startgame *(start Color Race)*
+┃ ⌬ .tictactoe / .ttt @user
+┃      ⌬ .move <position>
+┃      ⌬ .leaderboard / .lb
 ┃ ⌬ .guess <letter>
+┃ ⌬ .pick <number>
+┃ ⌬ .resetscores
+┃ ⌬ .surrender
 ┃ ⌬ .treasurehunt
 ┃      ⌬ .join
 ┃      ⌬ <number 1-30>
 ┃      ⌬ .rules
 ┃      ⌬ .endgame
 ┃ ⌬ .colorrace
+┃ ⌬ .color race
 ┃      ⌬ move
 ┃      ⌬ attack <color>
 ╰━━━━[ _The coolest games 😊_ ]━━━━`;

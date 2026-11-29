@@ -32,24 +32,27 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .getbot
 ┃ ⌬ .tts <text>
 ┃ ⌬ .weather <city>
+┃ ⌬ .search <query>
+┃ ⌬ .scrape <url>
+┃ ⌬ .canvas <prompt>
 ┃ ⌬ .ping
 ┃ ⌬ .lyrics <song>
 ┃ ⌬ .news
 ┃ ⌬ .help / .menu
 ┃ ⌬ .alive
 ┃ ⌬ .attp <text>
-┃ ⌬ .𝟾ball <question>
+┃ ⌬ .8ball <question>
 ┃ ⌬ .joke
-┃ ⌬ .ғact
+┃ ⌬ .fact
 ┃ ⌬ .trt <text> <lang>
-┃ ⌬ .groupinғo
+┃ ⌬ .groupinfo / .infogp / .infogrupo
 ┃ ⌬ .quote
 ┃ ⌬ .vv
-┃ ⌬ .ss <link>
+┃ ⌬ .ss / .ssweb / .screenshot <url>
 ┃ ⌬ .owner
 ┃ ⌬ .url
 ┃ ⌬ .jid
-┃ ⌬ .staғғ / .admins
+┃ ⌬ .staff / .admins / .listadmin
 ┃ ⌬ .getpp / .getgpp
 ╰━━━━[ _General_ ]━━━━
 
@@ -61,6 +64,7 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .promote @user
 ┃ ⌬ .demote @user
 ┃ ⌬ .kick @user
+┃ ⌬ .kickall
 ┃ ⌬ .ban @user
 ┃ ⌬ .warn @user
 ┃ ⌬ .warnings @user
@@ -71,24 +75,26 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .tagnotadmin
 ┃ ⌬ .hidetag <message>
 	┃ ⌬ .chatbot
-		┃ ⌬ .welcome <on/oғғ>
-		┃ ⌬ .goodbye <on/oғғ>
-		┃ ⌬ .guard <on/oғғ>
+		┃ ⌬ .welcome <on/off>
+		┃ ⌬ .goodbye <on/off>
+		┃ ⌬ .guard <on/off>
 		┃ ⌬ .guard set <code/poll/random>
 		┃ ⌬ .antilink
 ┃ ⌬ .antibadword
-┃ ⌬ .antitag <on/oғғ>
-┃ ⌬ .antigstatus <on/oғғ>
-┃ ⌬ .antighost <on/oғғ/status>
+┃ ⌬ .antitag <on/off>
+┃ ⌬ .antigstatus <on/off>
+┃ ⌬ .antighost <on/off/status>
 ┃ ⌬ .setgdesc <description>
 ┃ ⌬ .setgname <new name>
 ┃ ⌬ .resetlink
+┃ ⌬ .revoke / .anularlink
 ┃ ⌬ .clear
 	┃ ⌬ .muteuser @user
 	┃ ⌬ .unmuteuser @user
 	┃ ⌬ .rblock
 	┃ ⌬ .topmembers
 ┃ ⌬ .antighost pardon @user <3d>
+┃ ⌬ .pardon @user <duration> *(group admin)*
 ┃ ⌬ .unpardon @user
 ┃ ⌬ .accept <number/all>
 ┃ ⌬ .decline <number/all>
@@ -97,30 +103,42 @@ ${getGreeting()} @${userTag} 👋
 ╭━━━━[ 👑 *owner commands* ]━━━━
 ┃ ⌬ .gcstatus <txt/media>
 ┃ ⌬ .clearsession
-┃ ⌬ .autoreact <on/oғғ>
+┃ ⌬ .clearsesi (alias)
+┃ ⌬ .autoreact / .areact / .autoreaction <on/off>
 ┃ ⌬ .settings
 ┃ ⌬ .mode <public/private>
-┃ ⌬ .chatbot <on/oғғ>
-┃ ⌬ .pmblocker <on/oғғ/status>
+┃ ⌬ .public / .private
+┃ ⌬ .chatbot <on/off>
+┃ ⌬ .pmblocker <on/off/status>
 ┃ ⌬ .pmblocker setmsg <text>
-┃ ⌬ .autostatus <on/oғғ>
-┃ ⌬ .autostatus react <on/oғғ>
+┃ ⌬ .autostatus <on/off>
+┃ ⌬ .autostatus react <on/off>
 ┃ ⌬ .antidelete
 ┃ ⌬ .setpp (reply img)
-┃ ⌬ .autotyping <on/oғғ>
+┃ ⌬ .autotyping <on/off>
 ┃ ⌬ .cleartmp
-┃ ⌬ .anticall <on/oғғ>
-┃ ⌬ .mention <on/oғғ>
+┃ ⌬ .anticall <on/off>
+┃ ⌬ .mention <on/off>
 ┃ ⌬ .setmention (reply msg)
-┃ ⌬ .autoread <on/oғғ>
+┃ ⌬ .autoread <on/off>
 ┃ ⌬ .save <reply to status>
 ┃ ⌬ .spam <text>
 ┃ ⌬ .stop
 ┃ ⌬ .botiv <image/video/gif/reset>
-┃ ⌬ .setғont <style>
-┃ ⌬ .setpreғix
+┃ ⌬ .setbotimage (legacy image alias)
+┃ ⌬ .setfont <style>
+┃ ⌬ .setprefix
+┃ ⌬ .sudo <number>
+┃ ⌬ .update / .upgrade
+┃ ⌬ .osint <username/phone>
+┃ ⌬ .setowner <number>
+┃ ⌬ .unpair
+┃ ⌬ .sessionban <number>
+┃ ⌬ .listonline / .listoffline
+┃ ⌬ .ghostrun *(group; owner only)*
+┃ ⌬ .avv <on/off>
 ┃ ⌬ .setcmd <command> (reply sticker)
-┃ ⌬ .allcommands
+┃ ⌬ .allcommands / .fullcommands
 ╰━━━━[ _Owner_ ]━━━━
 
 ╭━━━━[ 🤖 *ai commands* ]━━━━
@@ -128,30 +146,29 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .gemini <question>
 ┃ ⌬ .imagine <prompt>
 ┃ ⌬ .gpt <question>
-┃ ⌬ .ғlux <prompt>
+┃ ⌬ .flux <prompt>
+┃ ⌬ .dalle <prompt> (alias)
 ┃ ⌬ .songgen <prompt>
 ╰━━━━[ _AI_ ]━━━━
 
 ╭━━━━[ 💾 *downloader* ]━━━━
-┃ ⌬ .ғacebook <link>
+┃ ⌬ .facebook / .fb <link>
 ┃ ⌬ .play <song_name>
 ┃ ⌬ .tiktok <link>
 ┃ ⌬ .video <song_name>
-┃ ⌬ .spotiғy <query>
-┃ ⌬ .ytmp4 <link>
-┃ ⌬ .instagram <link>
-┃ ⌬ .song <song_name>
-┃ ⌬ .pinterest <url>
+┃ ⌬ .spotify <track link>
+┃ ⌬ .instagram / .insta / .ig <link>
+┃ ⌬ .song / .mp3 / .ytmp3 / .music <song_name>
+┃ ⌬ .pinterest / .pin / .pindl <url>
 ╰━━━━[ _Downloader_ ]━━━━
 
 ╭━━━━[ 🎭 *ғun* ]━━━━
 ┃ ⌬ .ship <number>
 ┃ ⌬ .compliment @user
-┃ ⌬ .ғlirt
-┃ ⌬ .wasted @user
-┃ ⌬ .shayari
+┃ ⌬ .flirt
+┃ ⌬ .waste @user
+┃ ⌬ .shayari / .shayri
 ┃ ⌬ .character @user
-┃ ⌬ .goodnight
 ┃ ⌬ .simp @user
 ┃ ⌬ .roseday
 ┃ ⌬ .insult @user
@@ -172,17 +189,21 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .ytcomment
 ┃ ⌬ .glass
 ┃ ⌬ .horny
-┃ ⌬ .its-so-stupid
+┃ ⌬ .its-so-stupid / .itssostupid / .iss
 ┃ ⌬ .namecard
 ┃ ⌬ .circle
+┃ ⌬ .simpcard
+┃ ⌬ .tonikawa
+┃ ⌬ .take / .steal (reply sticker)
 ╰━━━━[ _Misc_ ]━━━━
 
 ╭━━━━[ 🎨 *image & sticker* ]━━━━
 ┃ ⌬ .remini
-┃ ⌬ .emojimix <emj1>+<emj2>
+┃ ⌬ .emojimix / .emix <emj1>+<emj2>
 ┃ ⌬ .blur (reply img)
 ┃ ⌬ .igsc <insta link>
 ┃ ⌬ .sticker (reply img)
+┃ ⌬ .s (sticker alias)
 	┃ ⌬ .removebg
 	┃ ⌬ .crop (reply image) [800x600]
 	┃ ⌬ .enhance (reply image)
@@ -193,12 +214,14 @@ ${getGreeting()} @${userTag} 👋
 	┃ ⌬ .ocr (reply image)
 	┃ ⌬ .toaud (reply video)
 	┃ ⌬ .tovid (reply gif/animated sticker)
-	┃ ⌬ .tgsticker <link>
+		┃ ⌬ .tgsticker <link>
+		┃ ⌬ .stickertelegram / .tg / .telesticker (aliases)
 	┃ ⌬ .meme
 ┃ ⌬ .simage (reply sticker)
 ┃ ⌬ .take <packname>
+┃ ⌬ .steal (reply sticker)
 ┃ ⌬ .igs <insta link>
-┃ ⌬ .giғ <query>
+┃ ⌬ .gif <query>
 ╰━━━━[ _Image & Sticker_ ]━━━━
 
 ╭━━━━[ ⛩️ *anime zone* ]━━━━
@@ -207,10 +230,12 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .wink
 ┃ ⌬ .nom
 ┃ ⌬ .poke
-┃ ⌬ .ғacepalm
+┃ ⌬ .facepalm / .face-palm
 ┃ ⌬ .cry
 ┃ ⌬ .hug
 ┃ ⌬ .anime <query>
+┃ ⌬ .animuquote
+┃ ⌬ .loli
 ╰━━━━[ _Anime_ ]━━━━
 
 ╭━━━━[ 🎮 *games* ]━━━━
@@ -218,29 +243,33 @@ ${getGreeting()} @${userTag} 👋
 ┃ ⌬ .hangman
 ┃ ⌬ .truth
 ┃ ⌬ .dare
-┃ ⌬ .tictactoe @user
-┃      ⌬ .leaderboard / lb
+┃ ⌬ .startgame *(start Color Race)*
+┃ ⌬ .tictactoe / .ttt @user
+┃      ⌬ .move <position>
+┃      ⌬ .leaderboard / .lb
 ┃ ⌬ .guess <letter>
+┃ ⌬ .pick <number>
+┃ ⌬ .resetscores
+┃ ⌬ .surrender
 ┃ ⌬ .treasurehunt
 ┃      ⌬ .join / .rules / .endgame
 ┃ ⌬ .colorrace
+┃ ⌬ .color race
 ┃      ⌬ move / attack <color>
 ╰━━━━[ _Games_ ]━━━━
 
 ╭━━━━[ ✍️ *textmaker* ]━━━━
 ┃ ⌬ .neon  ⌬ .snow  ⌬ .glitch
-┃ ⌬ .matrix  ⌬ .𝟛d-space  ⌬ .thunder
+┃ ⌬ .matrix  ⌬ .thunder
 ┃ ⌬ .light  ⌬ .ice  ⌬ .arena
-┃ ⌬ .ғire  ⌬ .hacker  ⌬ .metallic
+┃ ⌬ .fire  ⌬ .hacker  ⌬ .metallic
 ┃ ⌬ .purple  ⌬ .sand  ⌬ .blackpink
 ┃ ⌬ .devil  ⌬ .impressive  ⌬ .leaves
 ╰━━━━[ _TextMaker_ ]━━━━
 
 ╭━━━━[ 🌍 *pies* ]━━━━
-┃ ⌬ .hijab  ⌬ .china  ⌬ .korea
-┃ ⌬ .japan  ⌬ .indonesia  ⌬ .vietnam
-┃ ⌬ .malaysia  ⌬ .thailand
-┃ ⌬ .pies <country>
+┃ ⌬ .pies <india|malaysia|thailand|china|indonesia|japan|korea|vietnam>
+┃ ⌬ .hijab / .china / .indonesia / .japan / .korea
 ╰━━━━[ _Pies_ ]━━━━
 
 ⚡ follow our channel 🥷🏼`;

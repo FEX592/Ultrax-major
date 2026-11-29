@@ -13,21 +13,22 @@ async function adminMenu(sock, chatId, message) {
 ┃ ⌬ .promote @user
 ┃ ⌬ .demote @user
 ┃ ⌬ .kick @user
+┃ ⌬ .kickall
 ┃ ⌬ .ban @user
 ┃ ⌬ .unban @user
 ┃ ⌬ .warn @user
 ┃ ⌬ .warnings @user
 ┃ ⌬ .delete / .del
 ┃ ⌬ .antilink
-┃ ⌬ .antitag <on/oғғ>
-┃ ⌬ .antigstatus <on/oғғ>
-┃ ⌬ .antighost <on/oғғ/status>
+┃ ⌬ .antitag <on/off>
+┃ ⌬ .antigstatus <on/off>
+┃ ⌬ .antighost <on/off/status>
 ┃ ⌬ .antibadword
-	┃ ⌬ .antibot <on/oғғ>
-	┃ ⌬ .antigstag <on/oғғ>
-		┃ ⌬ .welcome <on/oғғ>
-		┃ ⌬ .goodbye <on/oғғ>
-			┃ ⌬ .guard <on/oғғ>
+	┃ ⌬ .antibot <on/off>
+	┃ ⌬ .antigstag <on/off>
+		┃ ⌬ .welcome <on/off>
+		┃ ⌬ .goodbye <on/off>
+			┃ ⌬ .guard <on/off>
 			┃ ⌬ .guard set <code/poll/random>
 			┃ ⌬ .guard test <code/poll>
 			┃ ⌬ .chatbot
@@ -39,12 +40,14 @@ async function adminMenu(sock, chatId, message) {
 ┃ ⌬ .setgname <new name>
 ┃ ⌬ .setgpp (reply img)
 ┃ ⌬ .resetlink
+┃ ⌬ .revoke / .anularlink
 ┃ ⌬ .clear
 ┃ ⌬ .muteuser @user
 ┃ ⌬ .unmuteuser @user
 ┃ ⌬ .rblock
 ┃ ⌬ .topmembers
-┃ ⌬ .antighost pardon @user <3d>
+┃ ⌬ .pardon @user <duration>
+┃ ⌬ .antighost pardon @user <duration>
 ┃ ⌬ .unpardon @user
 ┃ ⌬ .accept <number/all>
 ┃ ⌬ .decline <number/all>

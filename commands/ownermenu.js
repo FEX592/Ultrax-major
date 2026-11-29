@@ -8,38 +8,48 @@ async function ownerMenu(sock, chatId, message) {
 `╭━━━━[ 👑 *owner commands* ]━━━━
 ┃ ⌬ .gcstatus <txt/media>
 ┃ ⌬ .clearsession
-┃ ⌬ .autoreact <on/oғғ>
+┃ ⌬ .autoreact <on/off>
 ┃ ⌬ .settings
 ┃ ⌬ .mode <public/private>
+┃ ⌬ .public / .private
 ┃ ⌬ .mode c  *(custom target via dm)*
-┃ ⌬ .chatbot <on/oғғ>
-┃ ⌬ .pmblocker <on/oғғ/status>
+┃ ⌬ .chatbot <on/off>
+┃ ⌬ .pmblocker <on/off/status>
 ┃ ⌬ .pmblocker setmsg <text>
-┃ ⌬ .autostatus <on/oғғ>
-┃ ⌬ .autostatus react <on/oғғ>
+┃ ⌬ .autostatus <on/off>
+┃ ⌬ .autostatus react <on/off>
 ┃ ⌬ .antidelete
 ┃ ⌬ .setpp (reply img)
-┃ ⌬ .autotyping <on/oғғ>
+┃ ⌬ .autotyping <on/off>
 ┃ ⌬ .cleartmp
-┃ ⌬ .anticall <on/oғғ>
-┃ ⌬ .mention <on/oғғ>
+┃ ⌬ .anticall <on/off>
+┃ ⌬ .mention <on/off>
 ┃ ⌬ .setmention (reply msg)
-┃ ⌬ .autoread <on/oғғ>
+┃ ⌬ .autoread <on/off>
 ┃ ⌬ .save <reply to status>
 ┃ ⌬ .spam <text>
 ┃ ⌬ .stop
 ┃ ⌬ .botiv <image/video/gif/reset>
+┃ ⌬ .setbotimage (legacy image alias)
 ┃ ⌬ .pair <number>
-┃ ⌬ .avv <on/oғғ>
-┃ ⌬ .avv g <on/oғғ>
+┃ ⌬ .unpair
+┃ ⌬ .sessionban <number>
+┃ ⌬ .avv <on/off>
+┃ ⌬ .avv g <on/off>
 ┃ ⌬ .avv c  *(custom target via dm)*
-┃ ⌬ .setғont <style>
-┃ ⌬ .setpreғix
+┃ ⌬ .setfont <style>
+┃ ⌬ .setprefix
+┃ ⌬ .sudo <number>
+┃ ⌬ .update / .upgrade
+┃ ⌬ .osint <username/phone>
+┃ ⌬ .setowner <number>
+┃ ⌬ .listonline / .listoffline
+┃ ⌬ .ghostrun (group; owner only)
 ┃ ⌬ .setcmd <command> (reply sticker)
 ┃ ⌬ .setcmd <emoji> <command>
 ┃ ⌬ .setcmd unbind (reply sticker) / unbind <emoji>
 ┃ ⌬ .setcmd clear
-┃ ⌬ .allcommands
+┃ ⌬ .allcommands / .fullcommands
 ╰━━━━[ _𝐮𝐥𝐭𝐫𝐚𝐱-𝐦𝐚𝐣𝐨𝐫 𝐛𝐨𝐭_ ]━━━━`;
         await sendMenu(sock, chatId, message, text);
     } catch (err) {

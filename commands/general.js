@@ -11,24 +11,25 @@ async function generalCommands(sock, chatId, message) {
 │ ⌬ .weather <city>
 │ ⌬ .search <query>
 │ ⌬ .scrape <url>
+│ ⌬ .canvas <prompt>
 │ ⌬ .ping
 │ ⌬ .lyrics <song_title>
 │ ⌬ .news
 │ ⌬ .help / .menu
 │ ⌬ .alive
 │ ⌬ .attp <text>
-│ ⌬ .𝟾ball <question>
+│ ⌬ .8ball <question>
 │ ⌬ .joke
-│ ⌬ .ғact
+│ ⌬ .fact
 │ ⌬ .trt <text> <lang>
-│ ⌬ .groupinғo
+│ ⌬ .groupinfo / .infogp / .infogrupo
 │ ⌬ .quote
 │ ⌬ .vv
-│ ⌬ .ss <link>
+│ ⌬ .ss / .ssweb / .screenshot <url>
 │ ⌬ .owner
 │ ⌬ .url
 │ ⌬ .jid
-│ ⌬ .staғғ / .admins
+│ ⌬ .staff / .admins / .listadmin
 │ ⌬ .getpp / .getgpp
 ╰━━━━━━━━━━━━━━⟢
 
