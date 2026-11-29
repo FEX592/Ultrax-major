@@ -344,7 +344,8 @@ async function handleMessages(sock, messageUpdate, printLog) {
         // message.key.participantPn holds the phone-number JID whenever
         // `participant` is a @lid — this covers most cases immediately with
         // no extra lookup needed.
-        let senderId = message.key.participantPn || message.key.participant || message.key.remoteJid;
+        let senderId = message.key.participantPn || message.key.participant ||
+            message.key.remoteJidAlt || message.key.remoteJid;
 
         // Resolve LIDs in the background. Waiting for groupMetadata/onWhatsApp
         // here held every ordinary command behind a network lookup (and the
