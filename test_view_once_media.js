@@ -64,6 +64,37 @@ async function run() {
         Module._load = originalLoad;
     }
 
+    let reuploadCount = 0;
+    Module._load = function(request, parent, isMain) {
+        if (request === './baileys' && parent?.filename?.endsWith('/lib/viewOnceMedia.js')) {
+            return {
+                downloadContentFromMessage: async proto => {
+                    if (proto.url === 'expired') throw new Error('410 expired');
+                    return (async function* () { yield Buffer.from('refreshed'); })();
+                },
+            };
+        }
+        return originalLoad.call(this, request, parent, isMain);
+    };
+    try {
+        const staleMessage = {
+            key: { remoteJid: '123@g.us', id: 'stale_view_once' },
+            message: { viewOnceMessageV2: { message: { imageMessage: { url: 'expired' } } } },
+        };
+        const staleMedia = mediaLib.getMediaInfo(staleMessage);
+        const refreshed = await mediaLib.downloadMediaBufferShared(staleMessage, staleMedia, {
+            reuploadRequest: async original => {
+                reuploadCount += 1;
+                original.message.viewOnceMessageV2.message.imageMessage.url = 'refreshed';
+                return original;
+            },
+        });
+        assert.strictEqual(refreshed.toString(), 'refreshed', 'expired media should retry after re-upload');
+        assert.strictEqual(reuploadCount, 1, 'expired media should request one re-upload');
+    } finally {
+        Module._load = originalLoad;
+    }
+
     const sent = [];
     const sock = {
         user: { id: '15550000000:1@s.whatsapp.net' },
