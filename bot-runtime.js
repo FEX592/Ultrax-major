@@ -501,8 +501,11 @@ async function startXeonBotInc() {
         // ULTRAX_VIEWONCE_ANDROID=0 only as a compatibility escape hatch.
         if (_sessionBrowserTuple === null) {
             const androidCompanion = process.env.ULTRAX_VIEWONCE_ANDROID !== '0';
+            // Equivalent to plogme's Browsers.android('13'). The first
+            // element is the Android release/device label; the second must
+            // be exactly "Android" so registration uses ANDROID_PHONE.
             _sessionBrowserTuple = androidCompanion
-                ? ["Android", "Android", ""]
+                ? ["13", "Android", ""]
                 : state.creds.registered
                     ? ["Ubuntu", global.botname || "ULTRAX-MAJOR", "1.0.0"]
                     : ["Ubuntu", "Chrome", "20.0.04"];
