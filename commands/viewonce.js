@@ -24,6 +24,15 @@ async function viewonceCommand(sock, chatId, message) {
 
     const ownerJid  = sock.user.id.split(':')[0] + '@s.whatsapp.net';
     const stanzaId  = contextInfo?.stanzaId;
+    const quotedMessage = {
+        key: {
+            remoteJid: chatId,
+            id: stanzaId,
+            participant: contextInfo?.participant,
+            fromMe: false,
+        },
+        message: quoted,
+    };
 
     try {
         let buffer = null;
@@ -43,7 +52,7 @@ async function viewonceCommand(sock, chatId, message) {
         // ── 2. Fallback: try live download (only works before URL expires) ───
         if (!buffer) {
             try {
-                buffer = await downloadMediaBuffer({ message: quoted }, media);
+                buffer = await downloadMediaBuffer(quotedMessage, media);
                 console.log('[VIEWONCE] downloaded live, size:', buffer?.length);
 
                 // Save to cache so future .vv calls work
