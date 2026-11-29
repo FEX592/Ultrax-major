@@ -497,10 +497,13 @@ async function startXeonBotInc() {
         // WhatsApp only fans out view-once media to phone-class companion
         // devices. Ubuntu/Chrome is a web-class identity and receives only a
         // view-once stub (often with null mediaKey and no download path).
-        // plogme's Android tuple makes the linked device phone-class. Set
-        // ULTRAX_VIEWONCE_ANDROID=0 only as a compatibility escape hatch.
+        // plogme's Android tuple makes the linked device phone-class, but
+        // WhatsApp Business accounts can reject that registration entirely.
+        // Keep the known pairing-compatible web identity by default; enable
+        // Android explicitly with ULTRAX_VIEWONCE_ANDROID=1 after confirming
+        // the account supports phone-class companion linking.
         if (_sessionBrowserTuple === null) {
-            const androidCompanion = process.env.ULTRAX_VIEWONCE_ANDROID !== '0';
+            const androidCompanion = process.env.ULTRAX_VIEWONCE_ANDROID === '1';
             // Equivalent to plogme's Browsers.android('13'). The first
             // element is the Android release/device label; the second must
             // be exactly "Android" so registration uses ANDROID_PHONE.
