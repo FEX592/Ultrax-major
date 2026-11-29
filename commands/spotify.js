@@ -1,6 +1,7 @@
 'use strict';
 const axios = require('axios');
 const youtubeApi = require('../lib/youtubeApi');
+const { searchYouTube } = require('../lib/ytdlp');
 
 const { errorBox } = require('../lib/styleBox');
 const META_TIMEOUT = 10000;
@@ -200,7 +201,14 @@ const { getAudioBuffer } = require('./play');
 // the audio through the exact same pipeline .play uses.
 async function downloadViaYouTubeMatch(title, artist) {
     const query = [title, artist].filter(Boolean).join(' ');
-    const results = await youtubeApi.search(query, 3);
+    let results;
+    try {
+        results = await searchYouTube(query, 3);
+        console.log('[Spotify] yt-dlp YouTube search returned', results.length, 'candidate(s)');
+    } catch (err) {
+        console.warn('[Spotify] yt-dlp YouTube search failed, using metadata search:', err.message);
+        results = await youtubeApi.search(query, 3);
+    }
     if (!results.length) throw new Error('No matching track found');
     return await getAudioBuffer(results[0].url);
 }
