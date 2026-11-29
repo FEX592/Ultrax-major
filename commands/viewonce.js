@@ -43,6 +43,9 @@ async function viewonceCommand(sock, chatId, message) {
 
     try {
         let buffer = null;
+        const downloadContext = {
+            reuploadRequest: (...args) => sock.updateMediaMessage(...args),
+        };
 
         // ── 1. Read from the private, expiring disk cache ────────────────────
         if (stanzaId) {
@@ -67,12 +70,12 @@ async function viewonceCommand(sock, chatId, message) {
                 if (storedOriginal && storedMedia) {
                     try {
                         console.log('[VIEWONCE] trying stored original stanza:', stanzaId);
-                        buffer = await downloadMediaBufferShared(storedOriginal, storedMedia);
+                        buffer = await downloadMediaBufferShared(storedOriginal, storedMedia, downloadContext);
                     } catch (storedError) {
                         console.log('[VIEWONCE] stored-original download failed:', storedError.message);
                     }
                 }
-                if (!buffer) buffer = await downloadMediaBufferShared(quotedMessage, media);
+                if (!buffer) buffer = await downloadMediaBufferShared(quotedMessage, media, downloadContext);
                 console.log('[VIEWONCE] downloaded live, size:', buffer?.length);
 
                 if (buffer && buffer.length > 0 && stanzaId) writeCached(stanzaId, media.ext, buffer);

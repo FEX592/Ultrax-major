@@ -17,6 +17,11 @@ async function run() {
     };
     const parsed = mediaLib.getMediaInfo(nestedAudio);
     assert.strictEqual(parsed.mediaType, 'audio', 'nested V2Extension audio should be recognized');
+    const fullMessage = {
+        key: { remoteJid: '123@s.whatsapp.net', id: 'full_message_test' },
+        message: { viewOnceMessageV2: { message: { imageMessage: { viewOnce: true } } } },
+    };
+    assert.strictEqual(mediaLib.getMediaInfo(fullMessage).mediaType, 'image', 'full WAMessage should be recognized');
     assert.strictEqual(mediaLib.cachePath('../outside', 'jpg'), null, 'cache paths must reject traversal IDs');
 
     const cacheId = `viewonce_test_${process.pid}`;
@@ -31,11 +36,13 @@ async function run() {
 
     const originalLoad = Module._load;
     let downloadCount = 0;
+    let receivedDownloadContext;
     Module._load = function(request, parent, isMain) {
         if (request === './baileys' && parent?.filename?.endsWith('/lib/viewOnceMedia.js')) {
             return {
-                downloadMediaMessage: async () => {
+                downloadMediaMessage: async (_message, _type, _options, context) => {
                     downloadCount += 1;
+                    receivedDownloadContext = context;
                     await new Promise(resolve => setTimeout(resolve, 10));
                     return Buffer.from('shared');
                 },
@@ -52,6 +59,7 @@ async function run() {
         ]);
         assert.strictEqual(downloadCount, 1, 'concurrent handlers should share one download');
         assert.deepStrictEqual(first, second);
+        assert.deepStrictEqual(receivedDownloadContext, {}, 'default download context should remain explicit');
     } finally {
         Module._load = originalLoad;
     }

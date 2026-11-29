@@ -731,7 +731,12 @@ async function startXeonBotInc() {
             }
         });
 
-    store.bind(XeonBotInc.ev)
+    // Preserve the original WAMessage metadata for view-once caching. If a
+    // CDN URL has expired, Baileys can request a fresh media upload instead
+    // of losing the media before .vv is used.
+    store.bind(XeonBotInc.ev, {
+        reuploadRequest: (...args) => XeonBotInc.updateMediaMessage(...args),
+    })
 
     // Message handling
     XeonBotInc.ev.on('messages.upsert', async chatUpdate => {
