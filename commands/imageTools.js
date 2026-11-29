@@ -3,12 +3,14 @@
 const fs = require('fs');
 const path = require('path');
 
-// sharp is preferred; jimp is the fallback for Termux/Android where the
-// sharp native binding often fails to compile (needs glibc; Android is bionic).
+// sharp (native libvips) is preferred; jimp is the fallback for Termux/Android
+// where the sharp native binding often fails to compile (needs glibc; Android
+// uses bionic). jimp 1.6.1 is already a dependency — pure JS, no native build.
 let sharp = null;
 let jimp = null;
 try { sharp = require('sharp'); } catch (_) {}
-try { jimp = require('jimp'); } catch (_) {}
+try { jimp = require('jimp').Jimp; } catch (_) {}
+const JimpMime = require('jimp').JimpMime;
 const { createWorker } = require('tesseract.js');
 const { downloadContentFromMessage } = require('../lib/baileys');
 const { errorBox } = require('../lib/styleBox');
@@ -110,12 +112,11 @@ async function cropImage(buffer, metadata, cropArg) {
     const format = metadata.hasAlpha ? 'png' : 'jpeg';
     return { buffer: await buildOutput(sharp(buffer).extract(crop), format).toBuffer(), format, crop };
   }
-  // jimp fallback
+  // jimp fallback — object-based API
   const img = await jimp.read(buffer);
-  img.crop(crop.left, crop.top, crop.width, crop.height);
-  const format = 'png';
-  const buf = await img.getBufferAsync(jimp.MIME_PNG || 'image/png');
-  return { buffer: buf, format, crop };
+  img.crop({ x: crop.left, y: crop.top, w: crop.width, h: crop.height });
+  const buf = await img.getBuffer(JimpMime.png);
+  return { buffer: buf, format: 'png', crop };
 }
 
 async function removePlainBackground(buffer) {
@@ -139,7 +140,7 @@ async function removePlainBackground(buffer) {
     const b = data[index + 2];
     if (r >= 238 && g >= 238 && b >= 238 && Math.max(r, g, b) - Math.min(r, g, b) < 18) data[index + 3] = 0;
   }
-  return img.getBufferAsync(jimp.MIME_PNG || 'image/png');
+  return img.getBuffer(JimpMime.png);
 }
 
 async function upscaleImage(buffer, metadata) {
@@ -149,8 +150,9 @@ async function upscaleImage(buffer, metadata) {
     return sharp(buffer).resize(width, height, { kernel: sharp.kernel.lanczos3 }).sharpen().png().toBuffer();
   }
   const img = await jimp.read(buffer);
-  img.resize(width, height, jimp.RESIZE_LANCZOS).sharpen();
-  return img.getBufferAsync(jimp.MIME_PNG || 'image/png');
+  img.resize({ w: width, h: height, fit: 'bicubicInterpolation' });
+  // jimp 1.6.1 has no .sharpen(); skip sharpening in fallback
+  return img.getBuffer(JimpMime.png);
 }
 
 async function recognizeText(buffer) {
@@ -159,9 +161,9 @@ async function recognizeText(buffer) {
     return runOCR(preprocessed);
   }
   const img = await jimp.read(buffer);
-  img.greyscale();
-  const preprocessed = await img.getBufferAsync(jimp.MIME_PNG || 'image/png');
-  return runOCR(preprocessed);
+  img.greyscale({});
+  const buf = await img.getBuffer(JimpMime.png);
+  return runOCR(buf);
 }
 
 async function runOCR(preprocessed) {
@@ -218,16 +220,19 @@ async function imageToolsCommand(sock, chatId, message, userMessage, senderId) {
           output = { image: await sharp(buffer).modulate({ brightness: 1.05, saturation: 1.04 }).sharpen().png().toBuffer(), caption: '✨ Image enhanced.' };
         } else {
           const img = await jimp.read(buffer);
-          img.brightness(0.05).saturation(0.04).sharpen();
-          output = { image: await img.getBufferAsync(jimp.MIME_PNG || 'image/png'), caption: '✨ Image enhanced.' };
+          img.color([
+            { apply: 'brighten', params: [5] },
+            { apply: 'saturate', params: [5] },
+          ]);
+          output = { image: await img.getBuffer(JimpMime.png), caption: '✨ Image enhanced.' };
         }
       } else if (tool === 'compress') {
         if (sharp) {
           output = { image: await sharp(buffer).jpeg({ quality: 72, mozjpeg: true }).toBuffer(), caption: '🗜️ Image compressed.' };
         } else {
           const img = await jimp.read(buffer);
-          img.quality(72);
-          output = { image: await img.getBufferAsync(jimp.MIME_JPEG || 'image/jpeg'), caption: '🗜️ Image compressed.' };
+          // jimp 1.6.1 has no .quality(); getBuffer returns PNG by default
+          output = { image: await img.getBuffer(JimpMime.jpeg), caption: '🗜️ Image compressed.' };
         }
       } else if (tool === 'convert') {
         const target = argument.toLowerCase() === 'jpg' ? 'jpeg' : argument.toLowerCase();
@@ -236,9 +241,9 @@ async function imageToolsCommand(sock, chatId, message, userMessage, senderId) {
           output = { image: await buildOutput(sharp(buffer), target).toBuffer(), caption: `🔁 Converted to ${target === 'jpeg' ? 'JPG' : target.toUpperCase()}.` };
         } else {
           const img = await jimp.read(buffer);
-          const mime = target === 'jpeg' ? jimp.MIME_JPEG : target === 'webp' ? jimp.MIME_WEBP : jimp.MIME_PNG;
-          img.quality(90);
-          output = { image: await img.getBufferAsync(mime), caption: `🔁 Converted to ${target === 'jpeg' ? 'JPG' : target.toUpperCase()}.` };
+          if (target === 'webp') throw new Error('.convert webp is not available in jimp fallback — use .convert png or .convert jpg.');
+          const mime = target === 'jpeg' ? JimpMime.jpeg : JimpMime.png;
+          output = { image: await img.getBuffer(mime), caption: `🔁 Converted to ${target === 'jpeg' ? 'JPG' : target.toUpperCase()}.` };
         }
       } else if (tool === 'resize') {
         const dimensions = parseDimensions(argument);
@@ -247,8 +252,8 @@ async function imageToolsCommand(sock, chatId, message, userMessage, senderId) {
           output = { image: await sharp(buffer).resize(dimensions.width, dimensions.height, { fit: 'inside', withoutEnlargement: false }).png().toBuffer(), caption: `↔️ Resized within ${dimensions.width}×${dimensions.height}.` };
         } else {
           const img = await jimp.read(buffer);
-          img.resize(dimensions.width, dimensions.height, jimp.SCALE_INSIDE);
-          output = { image: await img.getBufferAsync(jimp.MIME_PNG || 'image/png'), caption: `↔️ Resized within ${dimensions.width}×${dimensions.height}.` };
+          img.resize({ w: dimensions.width, h: dimensions.height, fit: 'scaleInside' });
+          output = { image: await img.getBuffer(JimpMime.png), caption: `↔️ Resized within ${dimensions.width}×${dimensions.height}.` };
         }
       } else if (tool === 'upscale') {
         output = { image: await upscaleImage(buffer, metadata), caption: '🔎 Upscaled 2× with local high-quality resize and sharpening.' };

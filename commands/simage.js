@@ -2,7 +2,8 @@ const { warnBox } = require('../lib/styleBox');
 let sharp = null;
 let jimp = null;
 try { sharp = require('sharp'); } catch (_) {}
-try { jimp = require('jimp'); } catch (_) {}
+try { jimp = require('jimp').Jimp; } catch (_) {}
+const JimpMime = require('jimp').JimpMime;
 const fs = require('fs');
 const fsPromises = require('fs/promises');
 const fse = require('fs-extra');
@@ -48,8 +49,7 @@ const convertStickerToImage = async (sock, quotedMessage, chatId) => {
             await sharp(stickerFilePath).toFormat('png').toFile(outputImagePath);
         } else {
             const img = await jimp.read(stickerFilePath);
-            img.quality(100);
-            const buf = await img.getBufferAsync(jimp.MIME_PNG || 'image/png');
+            const buf = await img.getBuffer(JimpMime.png);
             await fsPromises.writeFile(outputImagePath, buf);
         }
 

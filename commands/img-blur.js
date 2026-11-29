@@ -14,7 +14,7 @@ const axios = require('axios');
 let sharp = null;
 let jimp = null;
 try { sharp = require('sharp'); } catch (_) {}
-try { jimp = require('jimp'); } catch (_) {}
+try { jimp = require('jimp').Jimp; } catch (_) {}
 
 async function blurCommand(sock, chatId, message, quotedMessage) {
     try {
@@ -80,12 +80,11 @@ async function blurCommand(sock, chatId, message, quotedMessage) {
             }, { quoted: message });
         } else if (jimp) {
             const img = await jimp.read(imageBuffer);
-            img.resize(800, 800, jimp.SCALE_INSIDE); // Resize to max 800x800
-            img.quality(80); // JPEG quality
-            const resizedBuf = await img.getBufferAsync(jimp.MIME_JPEG || 'image/jpeg');
+            img.resize({ w: 800, h: 800, fit: 'scaleInside' }); // Resize to max 800x800
+            const resizedBuf = await img.getBuffer('image/jpeg');
             const blurred = await jimp.read(resizedBuf);
             blurred.blur(10); // Blur radius of 10
-            const blurredBuf = await blurred.getBufferAsync(jimp.MIME_JPEG || 'image/jpeg');
+            const blurredBuf = await blurred.getBuffer('image/jpeg');
 
             await sock.sendMessage(chatId, {
                 image: blurredBuf,
