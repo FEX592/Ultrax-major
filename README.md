@@ -9,6 +9,18 @@ This repository contains the ULTRAX-MAJOR bot source. Runtime credentials and pe
 3. Review [ULTRAX_SETUP.md](ULTRAX_SETUP.md) for runtime and Termux notes.
 4. Start with `npm start`.
 
+### Fresh Termux installation
+
+In Termux, install the system packages, clone the repository, and run its installer:
+
+```sh
+pkg update -y && pkg upgrade -y && pkg install -y git nodejs-lts npm python make clang pkg-config ffmpeg
+git clone --branch main https://github.com/FEX592/Ultrax-Major.git "$HOME/Ultrax-Major"
+cd "$HOME/Ultrax-Major" && bash scripts/install-termux.sh
+```
+
+After setup, open a new Termux session and run `ultrax` to start the bot. See [ULTRAX_SETUP.md](ULTRAX_SETUP.md#termux-installation) for details and Android limitations.
+
 ## Recent v12.8 fixes
 
 - Faster command dispatch with non-blocking LID-to-number resolution and bounded owner lookups.

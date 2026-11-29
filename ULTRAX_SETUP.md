@@ -4,6 +4,28 @@
 2. Set the administrator-issued `ULTRAX` environment key in your hosting panel.
 3. Run `npm start` and enter the owner WhatsApp number at the first prompt.
 
+## Termux installation
+
+From a fresh Termux session, update packages and install Git, Node.js LTS, npm, and the tools used to build native dependencies:
+
+```sh
+pkg update -y && pkg upgrade -y && pkg install -y git nodejs-lts npm python make clang pkg-config ffmpeg
+git clone --branch main https://github.com/FEX592/Ultrax-Major.git "$HOME/Ultrax-Major"
+cd "$HOME/Ultrax-Major" && bash scripts/install-termux.sh
+```
+
+The installer checks for Node.js 20 or newer, installs the JavaScript dependencies, attempts to build `better-sqlite3` for the device, and creates a `ultrax` launcher in Termux's `$PREFIX/bin`. That directory is on Termux's command path, so the launcher remains available in later sessions. If the repository is already cloned elsewhere, run `bash /path/to/Ultrax-Major/scripts/install-termux.sh` from that checkout instead; the launcher remembers that checkout's path.
+
+Open a fresh Termux session and enter:
+
+```sh
+ultrax
+```
+
+The bot starts in the foreground. Keep the Termux session open while it runs; exiting or closing the session stops the process. The first run may request WhatsApp pairing. Later runs reuse the saved session as long as the session files remain in the bot folder. Do not delete `sessions/` or `session/` when reinstalling.
+
+The installer skips dependency lifecycle scripts because native packages such as Sharp may not provide an Android-compatible build. `better-sqlite3` is built separately when possible. Sharp-powered image features can remain unavailable on Android, as described in [TERMUX-SHARP-NOTE.md](TERMUX-SHARP-NOTE.md).
+
 ## Bailey / plogme updates
 
 Every `npm start` runs `npm run update:bailey` first. That command downloads only the newest revision from `https://github.com/crysnovax/bailey` (`main`) with `npm pack` and replaces only the `plogme` directory, without re-installing the whole dependency tree or rewriting `package.json` and the lockfiles. The candidate must successfully expose the bot socket before it is accepted; if it is malformed or GitHub/npm is temporarily unavailable, the updater restores the previous working version and starts the bot.
