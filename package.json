@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "update:bailey": "node scripts/update-bailey.js",
+    "update:ytdlp": "node scripts/update-ytdlp.js",
     "publish:release": "node scripts/publish-release.js",
-    "prestart": "npm run update:bailey",
+    "prestart": "npm run update:bailey && npm run update:ytdlp",
     "start": "node --expose-gc --max-old-space-size=768 --experimental-loader ./lib/channelPolicyHook.mjs index.js",
     "start:single": "npm start",
     "test": "echo \"No automated tests are bundled in release packages.\"",

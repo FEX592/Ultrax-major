@@ -69,20 +69,26 @@ async function toMp4(inputBuf) {
     return out;
 }
 
-// ── Download via APIs (primary), yt-dlp fallback, then convert to mp4 ─────────
+// ── Download via yt-dlp (primary), APIs fallback, then normalize to mp4 ───────
 async function getVideoBuffer(videoUrl) {
-    // APIs first — these already return properly-formatted mp4 (format=mp4
-    // was explicitly requested), so no re-conversion needed on success.
+    // yt-dlp first — it downloads the exact selected video and can merge the
+    // best video/audio streams locally with ffmpeg.
+    try {
+        const buf = await ytdlp.downloadVideo(videoUrl, TMP_DIR);
+        if (buf && buf.length > 10000) return buf;
+    } catch (err) {
+        console.warn('[Video] yt-dlp failed, trying API fallbacks:', err.message);
+    }
+
+    // APIs fallback — these normally return a ready-to-send MP4, so no
+    // re-conversion is needed on success.
     try {
         const { buffer } = await ytdlp.downloadVideoViaApis(videoUrl);
         if (buffer && buffer.length > 10000) return buffer;
     } catch (err) {
-        console.log('[Video] API tier failed, falling back to local yt-dlp:', err.message);
+        console.log('[Video] API fallback failed:', err.message);
     }
-    // yt-dlp fallback — raw output here may genuinely need normalizing
-    const buf = await ytdlp.downloadVideo(videoUrl, TMP_DIR);
-    if (!buf || buf.length < 10000) throw new Error('Download failed');
-    return await toMp4(buf);
+    throw new Error('Download failed: yt-dlp and API fallbacks were unavailable');
 }
 
 async function videoCommand(sock, chatId, message) {

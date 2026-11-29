@@ -78,15 +78,23 @@ async function toMp3(inputBuf) {
 
 
 async function getAudioBuffer(videoUrl, audiusQuery) {
-    // Tier 1: mp3-format APIs — fastest when working, and (like every tier
-    // below except the last) resolves against videoUrl: the exact video
-    // the search returned, not a guess at one.
+    // Tier 1: yt-dlp — downloads the exact selected video and performs the
+    // audio extraction locally, avoiding unreliable third-party mirrors.
+    try {
+        const buf = await ytdlp.downloadAudio(videoUrl, TMP_DIR);
+        if (isValidAudio(buf)) return await toMp3(buf);
+    } catch (err) {
+        console.warn('[Play] yt-dlp audio failed:', err.message);
+    }
+
+    // Tier 2: mp3-format APIs — fallback only, and still resolved against the
+    // exact video URL returned by the search.
     try {
         const { buffer } = await ytdlp.downloadAudioViaApis(videoUrl);
         if (isValidAudio(buffer)) return await toMp3(buffer);
     } catch (_) {}
 
-    // Tier 2: mp4-format APIs. When the mp3-specific path on their end is
+    // Tier 3: mp4-format APIs. When the mp3-specific path on their end is
     // having issues but mp4 still works (confirmed via .video), download
     // the video and extract audio locally instead of depending on their
     // mp3 pipeline at all. toMp3()'s -vn flag already strips video, so
@@ -94,12 +102,6 @@ async function getAudioBuffer(videoUrl, audiusQuery) {
     try {
         const { buffer } = await ytdlp.downloadVideoViaApis(videoUrl);
         if (buffer && buffer.length > 10000) return await toMp3(buffer);
-    } catch (_) {}
-
-    // Tier 3: yt-dlp local fallback — slower, but still the exact video.
-    try {
-        const buf = await ytdlp.downloadAudio(videoUrl, TMP_DIR);
-        if (isValidAudio(buf)) return await toMp3(buf);
     } catch (_) {}
 
     // Tier 4 (last resort only): Audius — an independent full-track

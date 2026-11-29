@@ -1,11 +1,10 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const YouTubeDownloader = require('../lib/youtubeMultiDownloader');
-const { getUserFriendlyMessage } = require('../lib/youtubeMultiDownloader');
+const youtubeApi = require('../lib/youtubeApi');
+const ytdlp = require('../lib/ytdlp');
 const { sendStatus } = require('../lib/statusMsg');
 const { errorBox } = require('../lib/styleBox');
-const downloader = new YouTubeDownloader({ verbose: true });
 
 const TMP_DIR = path.join(process.cwd(), 'tmp');
 if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true });
@@ -115,11 +114,10 @@ async function songSelect(sock, chatId, message, pending, choiceNum) {
 async function sendAudioFinal(sock, chatId, message, status, video) {
     let audioBuffer;
     try {
-        audioBuffer = await downloader.downloadAudio(video.url, TMP_DIR);
+        audioBuffer = await ytdlp.downloadAudio(video.url, TMP_DIR);
     } catch (error) {
-        const userMsg = getUserFriendlyMessage(error.code) || '❌ Download failed. Please try again.';
-        console.error('[Song] Download Error:', error.code, error.message);
-        await status.edit(userMsg);
+        console.error('[Song] yt-dlp download error:', error.message);
+        await status.edit('❌ Download failed. Please try again.');
         return;
     }
 
