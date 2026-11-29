@@ -762,7 +762,12 @@ async function startXeonBotInc() {
                 await handleStatus(XeonBotInc, chatUpdate);
                 return;
             }
-            if (mek.key.id.startsWith('BAE5') && mek.key.id.length === 16) return
+            const messageId = mek.key?.id;
+            if (typeof messageId !== 'string' || !messageId) {
+                console.warn('[DISPATCH] Incoming message has no usable key.id; command dispatch skipped.');
+                return;
+            }
+            if (messageId.startsWith('BAE5') && messageId.length === 16) return
 
             // Keep the retry cache intact: this fork uses it to track
             // resend/retry counts by message id. Clearing it for every

@@ -215,6 +215,7 @@ const { igsCommand } = require('./commands/igs');
 const { anticallCommand, readState: readAnticallState } = require('./commands/anticall');
 const { pmblockerCommand } = require('./commands/pmblocker');
 const settingsCommand = require('./commands/settings');
+const canvasCommand = require('./commands/canvas');
 const setOwnerCommand = require('./commands/setowner');
 const soraCommand = require('./commands/sora');
 
@@ -303,8 +304,17 @@ async function handleMessages(sock, messageUpdate, printLog) {
         if (!isProtocol) storeMessage(sock, message);
 
         // ── Stale message guard ─────────────────────────────
-        const msgAge = Math.floor(Date.now() / 1000) - (message.messageTimestamp || 0);
-        if (msgAge > 30) return; // ignore messages older than 30 seconds
+        const rawTimestamp = message.messageTimestamp;
+        const messageTimestamp = Number(
+            rawTimestamp && typeof rawTimestamp.toNumber === 'function'
+                ? rawTimestamp.toNumber()
+                : rawTimestamp
+        );
+        // Some valid upserts have no timestamp. Only filter when a usable
+        // timestamp is present; treating a missing value as epoch zero
+        // silently discarded every such command as stale.
+        if (Number.isFinite(messageTimestamp) && messageTimestamp > 0 &&
+            Math.floor(Date.now() / 1000) - messageTimestamp > 30) return;
         // ────────────────────────────────────────────────────
 
         // Handle autoread functionality
@@ -1235,6 +1245,9 @@ case userMessage === '.stop': {
 
             case userMessage === '.settings':
                 await settingsCommand(sock, chatId, message);
+                break;
+            case userMessage === '.canvas' || userMessage.startsWith('.canvas '):
+                await canvasCommand(sock, chatId, message, userMessage.slice('.canvas'.length));
                 break;
             case userMessage.startsWith('.mode'):
                 if (!message.key.fromMe && !isRealOwner) return;

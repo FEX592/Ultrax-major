@@ -15,7 +15,7 @@ const {
     POLL_VALUES,
     GUARD_AWAITING_START,
 } = require('../lib/groupGuard');
-const { renderGuardCaptchaImage } = require('../lib/guardCaptchaImage');
+const { renderGuardCaptchaImage, isCaptchaImageAvailable } = require('../lib/guardCaptchaImage');
 const { errorBox } = require('../lib/styleBox');
 const isAdmin = require('../lib/isAdmin');
 const store = require('../lib/lightweight_store');
@@ -100,6 +100,13 @@ async function deliverGuardChallenge(sock, groupId, challenge) {
         return activateChallenge(challenge);
     }
 
+    if (!isCaptchaImageAvailable()) {
+        await sock.sendMessage(groupId, {
+            text: errorBox('CAPTCHA image unavailable.', 'Activate canvas to use the CAPTCHA image. The verification timer has not started.')
+        });
+        return false;
+    }
+
     try {
         const image = renderGuardCaptchaImage(challenge.expectedCode);
         await sock.sendMessage(groupId, {
@@ -132,7 +139,7 @@ async function startGuardForMember(sock, groupId, participant, quoted) {
         return { handled: false };
     }
     const started = await deliverGuardChallenge(sock, groupId, challenge);
-    if (!started) {
+    if (!started && isCaptchaImageAvailable()) {
         const mentionJid = challenge.mentionJid || challenge.participantJid;
         await sock.sendMessage(groupId, {
             text: errorBox('Guard verification could not start.', 'Please tap Verify again. Your timer has not started.'),
