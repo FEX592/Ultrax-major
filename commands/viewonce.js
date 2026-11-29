@@ -1,5 +1,5 @@
 const { downloadContentFromMessage } = require('../lib/baileys');
-const { getMediaInfo, readCached, writeCached } = require('../lib/viewOnceMedia');
+const { getMediaInfo, readCached, writeCached, waitForCache } = require('../lib/viewOnceMedia');
 
 const { errorBox } = require('../lib/styleBox');
 async function viewonceCommand(sock, chatId, message) {
@@ -31,6 +31,10 @@ async function viewonceCommand(sock, chatId, message) {
 
         // ── 1. Read from disk cache (survives viewing + session restarts) ────
         if (stanzaId) {
+            // The store interceptor starts at the same messages.upsert event,
+            // so a fast reply can arrive while its download is still running.
+            // Wait for that writer before declaring the media unrecoverable.
+            await waitForCache(stanzaId);
             buffer = readCached(stanzaId, media.ext);
             if (buffer) {
                 console.log('[VIEWONCE] loaded from disk cache, size:', buffer.length);
