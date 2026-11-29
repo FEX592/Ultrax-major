@@ -78,8 +78,23 @@ async function toMp3(inputBuf) {
 
 
 async function getAudioBuffer(videoUrl, audiusQuery) {
-    // Tier 1: yt-dlp — downloads the exact selected video and performs the
-    // audio extraction locally, avoiding unreliable third-party mirrors.
+    // Tier 1: mp3-format APIs — try these first; they're fastest and don't
+    // depend on local yt-dlp / cookies / PO-token setup.
+    try {
+        const { buffer } = await ytdlp.downloadAudioViaApis(videoUrl);
+        if (isValidAudio(buffer)) return await toMp3(buffer);
+    } catch (_) {}
+
+    // Tier 2: mp4-format APIs. Download video, strip locally with ffmpeg -vn.
+    try {
+        const { buffer } = await ytdlp.downloadVideoViaApis(videoUrl);
+        if (buffer && buffer.length > 10000) return await toMp3(buffer);
+    } catch (_) {}
+
+    // Tier 3: yt-dlp local — downloads the exact selected video and performs
+    // the audio extraction locally. Kept here because it's the most accurate
+    // source (exact video, not a mirror), but on this environment it needs
+    // cookies or a PO token to work, so it runs after the API fallbacks.
     try {
         const buf = await ytdlp.downloadAudio(videoUrl, TMP_DIR);
         if (isValidAudio(buf)) return await toMp3(buf);
@@ -87,33 +102,9 @@ async function getAudioBuffer(videoUrl, audiusQuery) {
         console.warn('[Play] yt-dlp audio failed:', err.message);
     }
 
-    // Tier 2: mp3-format APIs — fallback only, and still resolved against the
-    // exact video URL returned by the search.
-    try {
-        const { buffer } = await ytdlp.downloadAudioViaApis(videoUrl);
-        if (isValidAudio(buffer)) return await toMp3(buffer);
-    } catch (_) {}
-
-    // Tier 3: mp4-format APIs. When the mp3-specific path on their end is
-    // having issues but mp4 still works (confirmed via .video), download
-    // the video and extract audio locally instead of depending on their
-    // mp3 pipeline at all. toMp3()'s -vn flag already strips video, so
-    // this works on a video file exactly the same as on raw audio.
-    try {
-        const { buffer } = await ytdlp.downloadVideoViaApis(videoUrl);
-        if (buffer && buffer.length > 10000) return await toMp3(buffer);
-    } catch (_) {}
-
-    // Tier 4 (last resort only): Audius — an independent full-track
-    // catalog, NOT a YouTube mirror. Its search is a fuzzy text match on
-    // the title, so it can return a different recording entirely (wrong
-    // artist, a cover, a remix) than what was actually searched for.
-    // This used to run FIRST as "Tier 0", which meant any time it had a
-    // same-named hit — not the same recording, just a same-*named* one —
-    // that's what got sent instead of the real search result, silently.
-    // It's kept here purely as a "better than an outright failure"
-    // fallback for when every attempt at the real video has already
-    // failed, never as a substitute for a video that's still fetchable.
+    // Tier 4 (last resort only): Audius — independent catalog, fuzzy match,
+    // may return wrong artist/cover/remix. Never a substitute for a working
+    // video source.
     if (audiusQuery) {
         try {
             const { buffer } = await ytdlp.downloadAudiusAudio(audiusQuery);
