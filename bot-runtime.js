@@ -493,39 +493,35 @@ async function startXeonBotInc() {
 
         // Decided ONCE per process lifetime below (not re-evaluated on every
         // reconnect) — see the comment at its assignment for why.
+        //
+        // WhatsApp only fans out view-once media to phone-class companion
+        // devices. Ubuntu/Chrome is a web-class identity and receives only a
+        // view-once stub (often with null mediaKey and no download path).
+        // plogme's Android tuple makes the linked device phone-class. Set
+        // ULTRAX_VIEWONCE_ANDROID=0 only as a compatibility escape hatch.
         if (_sessionBrowserTuple === null) {
-            _sessionBrowserTuple = state.creds.registered
-                ? ["Ubuntu", global.botname || "ULTRAX-MAJOR", "1.0.0"]
-                : ["Ubuntu", "Chrome", "20.0.04"];
+            const androidCompanion = process.env.ULTRAX_VIEWONCE_ANDROID !== '0';
+            _sessionBrowserTuple = androidCompanion
+                ? ["Android", "Android", ""]
+                : state.creds.registered
+                    ? ["Ubuntu", global.botname || "ULTRAX-MAJOR", "1.0.0"]
+                    : ["Ubuntu", "Chrome", "20.0.04"];
+            if (androidCompanion) {
+                console.log(chalk.yellow(
+                    `[BAILEYS] Android phone-class companion identity enabled${state.creds.registered ? ' for an existing session; a full re-pair may be required' : ''}.`
+                ));
+            }
         }
 
         const XeonBotInc = makeWASocket({
             version,
             logger: pino({ level: 'silent' }),
             printQRInTerminal: false, // always using pairing code — QR not needed
-            // WhatsApp's "Linked Devices" list displays element[1] here as
-            // the app/device name (element[0] is the platform, shown in
-            // parentheses). BUT: per Baileys' own docs, the browser tuple
-            // must be a recognized/standard one *during the pairing-code
-            // handshake itself* — an arbitrary custom name there makes the
-            // phone-side pairing silently fail (looks "connected" on the
-            // bot's console, but the phone hangs on "Logging in..." and
-            // eventually times out). So: standard "Chrome" while still
-            // pairing, custom bot name only once already registered.
-            //
-            // Cached in _sessionBrowserTuple (module-level, set once above)
-            // rather than read fresh here — startXeonBotInc() runs again on
-            // every reconnect, including the 515 restart-required one that
-            // ALWAYS follows a successful pairing. Re-reading
-            // state.creds.registered on that reconnect would flip this from
-            // Chrome to the custom name mid-handshake, seconds after the
-            // phone approved pairing against the Chrome identity —
-            // WhatsApp's server sees that as an inconsistent device and
-            // kills the session with a 401 logout shortly after. Deciding
-            // it once per process keeps the identity stable through that
-            // reconnect. A genuinely fresh process start (worker restarting
-            // after a crash/reboot, no pairing in flight) still re-derives
-            // it correctly, since _sessionBrowserTuple starts out null again.
+            // The tuple is cached at module scope rather than read fresh
+            // here: startXeonBotInc() runs again on every reconnect, and a
+            // browser-class switch during a pairing/reconnect handshake can
+            // make WhatsApp reject the device. A genuinely fresh process
+            // derives the identity again from the environment.
             browser: _sessionBrowserTuple,
             auth: {
                 creds: state.creds,
