@@ -9,12 +9,12 @@ async function banCommand(sock, chatId, message) {
     // .ban is a bot-wide block (data/banned.json, enforced globally in
     // main.js) — not a per-group moderation action like .kick. A group
     // admin shouldn't be able to lock someone out of the ENTIRE bot from
-    // every other group just by being admin in one of them. Full owner only:
+    // every other group just by being admin in one of them. Owner or sudo only:
     // paired owner and every `.setowner` identity share one resolver.
     const senderId = message.key.participant || message.key.remoteJid;
     const ownerAccess = await resolveOwnerAccess(message, sock, chatId, senderId);
-    if (!ownerAccess.isActualOwner) {
-        await sock.sendMessage(chatId, { text: denyBox('Only a full bot owner can use .ban.'), ...channelInfo }, { quoted: message });
+    if (!ownerAccess.isOwnerOrSudo) {
+        await sock.sendMessage(chatId, { text: denyBox('Only the owner or a sudo user can use .ban.'), ...channelInfo }, { quoted: message });
         return;
     }
     let userToBan;

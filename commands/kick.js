@@ -4,7 +4,7 @@ const { startStatus } = require('../lib/statusFlow');
 const { resolveOwnerAccess } = require('../lib/isOwner');
 
 async function kickAllCommand(sock, chatId, senderId, message) {
-    const { isActualOwner: isOwner } = await resolveOwnerAccess(message, sock, chatId, senderId);
+    const { isOwnerOrSudo: isOwner } = await resolveOwnerAccess(message, sock, chatId, senderId);
     const { isSenderAdmin, isBotAdmin } = await isAdmin(sock, chatId, senderId);
 
     if (!isBotAdmin) return await sock.sendMessage(chatId, { text: errorBox('Please make the bot an admin first.') }, { quoted: message });
@@ -67,7 +67,7 @@ async function kickAllCommand(sock, chatId, senderId, message) {
 }
 
 async function kickCommand(sock, chatId, senderId, mentionedJids, message) {
-    const { isActualOwner: isOwner } = await resolveOwnerAccess(message, sock, chatId, senderId);
+    const { isOwnerOrSudo: isOwner } = await resolveOwnerAccess(message, sock, chatId, senderId);
     if (!isOwner) {
         const { isSenderAdmin, isBotAdmin } = await isAdmin(sock, chatId, senderId);
 

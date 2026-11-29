@@ -6,11 +6,11 @@ const { errorBox, successBox } = require('../lib/styleBox');
 async function autoViewOnceCommand(sock, chatId, message) {
     const senderId = message.key.participantPn || message.key.participant || message.key.remoteJid;
     const ownerAccess = await resolveOwnerAccess(message, sock, chatId, senderId);
-    const isOwner = ownerAccess.isActualOwner;
+    const isOwner = ownerAccess.isOwnerOrSudo;
 
     if (!isOwner) {
         await sock.sendMessage(chatId, {
-            text: errorBox('Only the owner can manage auto view-once unlock.')
+            text: errorBox('Only the owner or a sudo user can manage auto view-once unlock.')
         }, { quoted: message });
         return;
     }

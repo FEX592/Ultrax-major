@@ -31,7 +31,7 @@ async function antiGhostCommand(sock, chatId, senderId, userMessage, mentionedJi
             console.error('[AntiGhost:ghostrun] isOwner check failed:', e);
             return sock.sendMessage(chatId, { text: errorBox('Owner check failed: ') + e.message });
         }
-        if (!isOwner) return sock.sendMessage(chatId, { text: errorBox('owner only.') });
+        if (!isOwner) return sock.sendMessage(chatId, { text: errorBox('Owner or sudo only.') });
 
         // Step 2: confirm it's a group
         if (!chatId.endsWith('@g.us')) {

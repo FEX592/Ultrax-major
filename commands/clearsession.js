@@ -27,7 +27,7 @@ async function clearSessionCommand(sock, chatId, msg) {
     try {
         const senderId = msg.key.participant || msg.key.remoteJid;
         const ownerAccess = await resolveOwnerAccess(msg, sock, chatId, senderId);
-        const isOwner = ownerAccess.isActualOwner;
+        const isOwner = ownerAccess.isOwnerOrSudo;
 
         if (!isOwner) {
             await sock.sendMessage(chatId, {

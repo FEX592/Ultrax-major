@@ -398,13 +398,13 @@ async function handleMessages(sock, messageUpdate, printLog) {
         }
 
         // ── Kill switch — stop all responses ─────────────────────────────────
-        if (botNetwork.isKilled() && !botNetwork.isBotOwner(senderId) && !message.key.fromMe) {
+        if (botNetwork.isKilled() && !botNetwork.isBotOwner(senderId) && !isOwnerOrSudoCheck && !message.key.fromMe) {
             if (isUserOwner) console.log(`[DROP] Kill switch active: ${senderId}`);
             return;
         }
 
         // ── Network ban check ─────────────────────────────────────────────────
-        if (!message.key.fromMe && !botNetwork.isBotOwner(senderId) && botNetwork.isBannedUser(senderId)) {
+        if (!message.key.fromMe && !isOwnerOrSudoCheck && !botNetwork.isBotOwner(senderId) && botNetwork.isBannedUser(senderId)) {
             if (isUserOwner) console.log(`[DROP] botNetwork banned user: ${senderId}`);
             const s = botNetwork.getState();
             const ownerList = s.botOwners.map(n => `• +${n}`).join('\n');
@@ -515,7 +515,7 @@ try {
 
         // A pending Guard member must use their first non-empty message for
         // verification, before command or chatbot dispatch can consume it.
-        if (isGroup) {
+        if (isGroup && !isOwnerOrSudoCheck) {
             const guardResult = await groupGuard.handleIncomingMessage({
                 sock,
                 groupId: chatId,
@@ -600,7 +600,7 @@ try {
         if (await handleRblockSelection(sock, chatId, message, senderId)) return;
 
         // Check if user is banned (skip ban check for unban command and bot owners)
-        if (isBanned(senderId) && !userMessage.startsWith(prefix + 'unban') && !botNetwork.isBotOwner(senderId)) {
+        if (isBanned(senderId) && !isOwnerOrSudoCheck && !userMessage.startsWith(prefix + 'unban') && !botNetwork.isBotOwner(senderId)) {
             if (isUserOwner) console.log(`[DROP] Local banned.json: ${senderId}`);
             // Only respond occasionally to avoid spam
             if (Math.random() < 0.1) {
@@ -800,7 +800,7 @@ try {
         // Hosted restrictions apply only when a real command or a valid
         // sticker/emoji/NLP command is about to run. This keeps no-prefix
         // chat responsive and avoids treating ordinary words as commands.
-        if (!message.key.fromMe) {
+        if (!message.key.fromMe && !isOwnerOrSudoCheck) {
             const hostedRestriction = await hostedPlatform.checkRestriction(senderId);
             if (hostedRestriction.restricted) {
                 if (isUserOwner) console.log(`[DROP] Hosted restriction: ${senderId}`);
@@ -860,7 +860,7 @@ try {
         const isAdminCommand = adminCommands.some(cmd => userMessage.startsWith(cmd));
 
         // ── Owner-only command gate (Tier 1) ─────────────────────────────────
-        // All owner commands are real-owner only — sudo gets silence, no warning
+        // All privileged bot commands are available to the owner and configured sudo users.
         const ownerOnlyCommands = [
             '.sudo', '.update', '.clearsession', '.autoreact', '.areact', '.autoreaction',
             '.settings', '.mode', '.chatbot', '.pmblocker', '.autostatus', '.antidelete',
@@ -869,7 +869,7 @@ try {
             '.osint', '.setowner', '.setcmd'
         ];
         const isOwnerOnlyCmd = ownerOnlyCommands.some(cmd => userMessage.startsWith(cmd));
-        if (isOwnerOnlyCmd && !isRealOwner) {
+        if (isOwnerOnlyCmd && !isOwnerOrSudoCheck) {
             commandExecuted = false;
             return; // Silent — no warning, no response
         }
@@ -927,7 +927,7 @@ try {
         switch (true) {
             // ── Set custom prefix ────────────────────────────────────────────
             case userMessage.startsWith('.setprefix'): {
-                if (!isRealOwner) {
+                if (!isOwnerOrSudoCheck) {
                     commandExecuted = false;
                     break;
                 }
@@ -939,10 +939,13 @@ try {
                 // above handleMessages); anything that doesn't match a
                 // real command still falls through to normal chat handling.
                 const wantsNoPrefix = ['null', 'none', 'off'].includes(prefixArg.toLowerCase());
+                const prefixCharacters = Array.from(prefixArg);
+                const isSafePrefix = prefixCharacters.length >= 1 && prefixCharacters.length <= 3 &&
+                    prefixCharacters.every(character => /[\p{P}\p{S}]/u.test(character));
 
-                if (!wantsNoPrefix && (!prefixArg || prefixArg.length > 3)) {
+                if (!wantsNoPrefix && !isSafePrefix) {
                     await sock.sendMessage(chatId, {
-                        text: '❌ please provide a valid prefix (1-3 characters), or "null" for no prefix.\n\nExample: .setprefix !\nExample: .setprefix null',
+                        text: '❌ use 1–3 punctuation/symbol characters for the prefix, or "null" for no prefix.\n\nExample: .setprefix !\nExample: .setprefix ##\nExample: .setprefix null',
                         ...channelInfo
                     }, { quoted: message });
                     break;
@@ -959,7 +962,7 @@ try {
                 writeCachedJson('./data/prefix.json', { prefix: newPrefix });
 
                 const confirmText = wantsNoPrefix
-                    ? `✅ prefix removed — commands now work with no prefix.\n\nExamples: menu, help, play: a song\n\nTo prevent normal conversation from triggering commands, commands with arguments must use a colon after the command name. For example: play: a song or del: 5. Run *setprefix .* any time to switch back.`
+                    ? `✅ prefix removed — recognized commands can now be sent without a prefix.\n\nExamples: menu, help, setprefix !\nCommands with arguments require a colon, e.g. play: a song or del: 5. This keeps ordinary chat from accidentally triggering commands. Run *setprefix .* any time to restore the dot prefix.`
                     : `✅ prefix changed to: *${newPrefix}*\n\nAll commands now use *${newPrefix}* instead of *.*\nExample: ${newPrefix}menu, ${newPrefix}help`;
                 await sock.sendMessage(chatId, {
                     text: confirmText,
@@ -1250,7 +1253,7 @@ case userMessage === '.stop': {
                 await canvasCommand(sock, chatId, message, userMessage.slice('.canvas'.length));
                 break;
             case userMessage.startsWith('.mode'):
-                if (!message.key.fromMe && !isRealOwner) return;
+                if (!message.key.fromMe && !isOwnerOrSudoCheck) return;
                 {
                     const modeArg = userMessage.slice(5).trim().toLowerCase();
                     const isGroup = chatId.endsWith('@g.us');
@@ -1306,7 +1309,7 @@ case userMessage === '.stop': {
                 }
                 break;
             case userMessage === '.public' || userMessage === '.private':
-                if (!message.key.fromMe && !isRealOwner) return;
+                if (!message.key.fromMe && !isOwnerOrSudoCheck) return;
                 {
                     const { setChatMode } = require('./lib/botMode');
                     const wantPublic = userMessage === '.public';
@@ -1318,7 +1321,7 @@ case userMessage === '.stop': {
                 }
                 break;
             case userMessage.startsWith('.anticall'):
-                if (!message.key.fromMe && !isRealOwner) break;
+                if (!message.key.fromMe && !isOwnerOrSudoCheck) break;
                 {
                     const args = userMessage.split(' ').slice(1).join(' ');
                     await anticallCommand(sock, chatId, message, args);
@@ -1335,17 +1338,17 @@ case userMessage === '.stop': {
                 await ownerCommand(sock, chatId);
                 break;
             case userMessage.startsWith('.tagall'):
-                if (!message.key.fromMe && !isRealOwner && !senderIsSudo) break; // silent — owner/sudo only
+                if (!message.key.fromMe && !isOwnerOrSudoCheck) break; // silent — owner/sudo only
                 await tagAllCommand(sock, chatId, senderId, message);
                 break;
 
             case userMessage === '.listonline':
-                if (!message.key.fromMe && !isRealOwner && !senderIsSudo) break; // silent — owner/sudo only
+                if (!message.key.fromMe && !isOwnerOrSudoCheck) break; // silent — owner/sudo only
                 await listOnlineCommand(sock, chatId, message);
                 break;
 
             case userMessage === '.listoffline':
-                if (!message.key.fromMe && !isRealOwner && !senderIsSudo) break; // silent — owner/sudo only
+                if (!message.key.fromMe && !isOwnerOrSudoCheck) break; // silent — owner/sudo only
                 await listOfflineCommand(sock, chatId, message);
                 break;
 
@@ -1553,13 +1556,13 @@ case userMessage === '.stop': {
             case userMessage.startsWith('.mention '):
                 {
                     const args = userMessage.split(' ').slice(1).join(' ');
-                    const isOwner = message.key.fromMe || isRealOwner;
+                    const isOwner = message.key.fromMe || isOwnerOrSudoCheck;
                     await mentionToggleCommand(sock, chatId, message, args, isOwner);
                 }
                 break;
             case userMessage === '.setmention':
                 {
-                    const isOwner = message.key.fromMe || isRealOwner;
+                    const isOwner = message.key.fromMe || isOwnerOrSudoCheck;
                     await setMentionCommand(sock, chatId, message, isOwner);
                 }
                 break;
@@ -1654,7 +1657,7 @@ case userMessage === '.stop': {
                 // Works in BOTH groups AND DMs — owner can manage chatbot from anywhere
                 if (isGroup) {
                     // In groups: only owner (already gated above by ownerOnlyCmd), this is dead code safety net
-                    if (!message.key.fromMe && !isRealOwner) return;
+                    if (!message.key.fromMe && !isOwnerOrSudoCheck) return;
                 }
 
                 // .chatbot c — custom multi-chat toggle flow (GC + DM)

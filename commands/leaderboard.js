@@ -94,7 +94,7 @@ async function leaderboardCommand(sock, chatId, message, senderId, isOwnerOrSudo
     if (args.trim().toLowerCase() === 'reset') {
         if (!isOwnerOrSudo) {
             return sock.sendMessage(chatId, {
-                text: errorBox('Only the bot owner can reset scores.')
+                text: errorBox('Only the owner or a sudo user can reset scores.')
             }, { quoted: message });
         }
         resetScores(chatId);

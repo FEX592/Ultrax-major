@@ -8,11 +8,11 @@ const { ensureBannedFile } = require('../lib/isBanned');
 const { successBox, errorBox, denyBox, usageBox } = require('../lib/styleBox');
 async function unbanCommand(sock, chatId, message) {
     // Same reasoning as ban_old.js: .unban touches the bot-wide block
-    // list, not a per-group setting — full-owner, not admin-gated.
+    // list, not a per-group setting — owner/sudo-only, not group-admin-gated.
     const senderId = message.key.participant || message.key.remoteJid;
     const ownerAccess = await resolveOwnerAccess(message, sock, chatId, senderId);
-    if (!ownerAccess.isActualOwner) {
-        await sock.sendMessage(chatId, { text: denyBox('Only a full bot owner can use .unban.'), ...channelInfo }, { quoted: message });
+    if (!ownerAccess.isOwnerOrSudo) {
+        await sock.sendMessage(chatId, { text: denyBox('Only the owner or a sudo user can use .unban.'), ...channelInfo }, { quoted: message });
         return;
     }
     let userToUnban;

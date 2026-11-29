@@ -1,6 +1,6 @@
 'use strict';
 
-// ── .setowner — mirror of .sudo, but for full owners ─────────────────────────
+// ── .setowner — manages registered full-owner identities ─────────────────────────
 // Same pattern as sudo.js:
 //   .setowner add <@user|number>  — owner/sudo registers a full owner
 //   .setowner del <@user|number>  — remove (owner only)
@@ -109,7 +109,7 @@ function extractTargetJid(message) {
 async function setOwnerCommand(sock, chatId, message, commandArgs = '') {
     const senderJid = message.key.participant || message.key.remoteJid;
     const ownerAccess = await resolveOwnerAccess(message, sock, chatId, senderJid);
-    const isOwner = ownerAccess.isActualOwner;
+    const isOwner = ownerAccess.isOwnerOrSudo;
     // Prefer the normalized argument string supplied by main.js. This is
     // important for WhatsApp extended-text/mention messages: depending on
     // the client, the raw payload can contain formatting or a different
@@ -126,7 +126,7 @@ async function setOwnerCommand(sock, chatId, message, commandArgs = '') {
     if (!sub || !['add', 'del', 'remove', 'list'].includes(sub)) {
         await sock.sendMessage(chatId, { text: usageBox('setowner', [
             '.setowner add <@user|number>  — register a full bot owner',
-            '.setowner del <@user|number>  — remove an owner (owner only)',
+            '.setowner del <@user|number>  — remove an owner (owner or sudo)',
             '.setowner list                — show registered owners',
         ]) }, { quoted: message });
         return;
@@ -148,9 +148,9 @@ async function setOwnerCommand(sock, chatId, message, commandArgs = '') {
         return;
     }
 
-    // add/del: full real owner only — sudo can't expand the owner list.
+    // add/del: owner and sudo users can manage the owner list.
     if (!isOwner) {
-        await sock.sendMessage(chatId, { text: denyBox('Only the owner can manage the owner list.') }, { quoted: message });
+        await sock.sendMessage(chatId, { text: denyBox('Only the owner or a sudo user can manage the owner list.') }, { quoted: message });
         return;
     }
 

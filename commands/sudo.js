@@ -27,7 +27,7 @@ function extractTargetJid(message) {
 async function sudoCommand(sock, chatId, message) {
     const senderJid = message.key.participant || message.key.remoteJid;
     const ownerAccess = await resolveOwnerAccess(message, sock, chatId, senderJid);
-    const isOwner = ownerAccess.isActualOwner;
+    const isOwner = ownerAccess.isOwnerOrSudo;
 
     const rawText = message.message?.conversation || message.message?.extendedTextMessage?.text || '';
     const args = rawText.trim().split(' ').slice(1);
@@ -62,7 +62,7 @@ async function sudoCommand(sock, chatId, message) {
     }
 
     if (!isOwner) {
-        await sock.sendMessage(chatId, { text: denyBox('Only the owner can add/remove sudo users.', 'Use *.sudo list* to view.') }, { quoted: message });
+        await sock.sendMessage(chatId, { text: denyBox('Only the owner or a sudo user can add/remove sudo users.', 'Use *.sudo list* to view.') }, { quoted: message });
         return;
     }
 

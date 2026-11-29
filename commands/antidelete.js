@@ -81,7 +81,7 @@ async function handleAntideleteCommand(sock, chatId, message, match) {
     const isOwner = ownerAccess.isOwnerOrSudo;
 
     if (!isOwner) {
-        return sock.sendMessage(chatId, { text: '*Only the bot owner can use this command.*' }, { quoted: message });
+        return sock.sendMessage(chatId, { text: '*Only the owner or a sudo user can use this command.*' }, { quoted: message });
     }
 
     const config = loadAntideleteConfig();

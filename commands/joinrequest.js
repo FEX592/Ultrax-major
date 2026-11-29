@@ -23,7 +23,7 @@ async function getPendingRequests(sock, chatId) {
  * action: 'approve' | 'reject'
  */
 async function processJoinRequests(sock, chatId, senderId, message, rawArg, action) {
-    const { isActualOwner: isOwner } = await resolveOwnerAccess(message, sock, chatId, senderId);
+    const { isOwnerOrSudo: isOwner } = await resolveOwnerAccess(message, sock, chatId, senderId);
     const { isSenderAdmin, isBotAdmin } = await isAdmin(sock, chatId, senderId);
 
     if (!isBotAdmin) {

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * setfont.js — Change the bot's global text style (owner only)
+ * setfont.js — Change the bot's global text style (owner or sudo)
  *
  * .setfont            → show font list with samples
  * .setfont bold       → switch to bold
@@ -17,7 +17,7 @@ async function setfontCommand(sock, chatId, message, userMessage, senderId) {
     const ownerAccess = await resolveOwnerAccess(message, sock, chatId, senderId);
     const allowed = ownerAccess.isOwnerOrSudo;
     if (!allowed) {
-        await sock.sendMessage(chatId, { text: '```Only the bot owner can change the font style.```' }, { quoted: message });
+        await sock.sendMessage(chatId, { text: '```Only the owner or a sudo user can change the font style.```' }, { quoted: message });
         return;
     }
 

@@ -8,7 +8,7 @@ async function pmblockerCommand(sock, chatId, message, args) {
     const isOwner = ownerAccess.isOwnerOrSudo;
 
     if (!isOwner) {
-        await sock.sendMessage(chatId, { text: denyBox('Only the bot owner can use this command.') }, { quoted: message });
+        await sock.sendMessage(chatId, { text: denyBox('Only the owner or a sudo user can use this command.') }, { quoted: message });
         return;
     }
 

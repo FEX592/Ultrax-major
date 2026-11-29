@@ -17,6 +17,7 @@ const settings = require('./settings');
 const { activatePendingUpdate } = require('./lib/hostedUpdateClient');
 const { HOSTED_UPDATE_RESTART_CODE } = require('./lib/hostedUpdateRestart');
 const { installConsoleLogger, formatBootBanner } = require('./lib/consoleLogger');
+const { findRegisteredSession } = require('./lib/singleSessionDiscovery');
 
 process.env.ULTRAX_CONSOLE_MODE = 'single';
 installConsoleLogger({ mode: 'single' });
@@ -54,6 +55,15 @@ function isValidPhone(digits) {
 }
 
 async function getPhoneNumber() {
+    // Existing registered credentials take precedence over any setup prompt.
+    // This keeps the number question exclusive to genuinely new/unpaired installs.
+    const savedSession = findRegisteredSession({
+        projectDir: __dirname,
+        sessionsDir: SESSIONS_DIR,
+        preferredPhone: process.env.ULTRAX_PHONE || settings.ownerNumber,
+    });
+    if (savedSession) return savedSession.phone || String(process.env.ULTRAX_PHONE || settings.ownerNumber || '').replace(/[^0-9]/g, '');
+
     // Only the explicit ULTRAX_PHONE environment value may bypass this
     // prompt. Do not silently reuse a session directory or unrelated PHONE /
     // WHATSAPP_NUMBER variables: first boot must ask for the intended owner.
@@ -127,8 +137,22 @@ async function startSingleSupervisor() {
 
     // The panel owns the parent process's console input. Prompt here, before
     // forking the runtime, so the child cannot lose the panel's stdin pipe.
-    const phone = await getPhoneNumber();
-    process.env.ULTRAX_PHONE = phone;
+    // A valid saved Baileys session is discovered first and launches without
+    // asking for the phone number again.
+    const savedSession = findRegisteredSession({
+        projectDir: __dirname,
+        sessionsDir: SESSIONS_DIR,
+        preferredPhone: process.env.ULTRAX_PHONE || settings.ownerNumber,
+    });
+    const phone = savedSession
+        ? (savedSession.phone || String(process.env.ULTRAX_PHONE || settings.ownerNumber || '').replace(/[^0-9]/g, ''))
+        : await getPhoneNumber();
+    if (savedSession) {
+        process.env.ULTRAX_SESSION_PATH = savedSession.sessionPath;
+        console.log('[SETUP] Existing paired session found; launching without a phone prompt.');
+        if (savedSession.candidateCount > 1) console.log('[SETUP] Multiple paired sessions found; selected the configured match or most recently updated session.');
+    }
+    if (phone) process.env.ULTRAX_PHONE = phone;
 
     const launch = () => {
         runtime = fork(__filename, [], {
@@ -171,15 +195,26 @@ async function boot() {
         }
     }
 
-    const phone = await getPhoneNumber();
+    const savedSession = findRegisteredSession({
+        projectDir: __dirname,
+        sessionsDir: SESSIONS_DIR,
+        preferredPhone: process.env.ULTRAX_PHONE || settings.ownerNumber,
+    });
+    const phone = savedSession
+        ? (savedSession.phone || String(process.env.ULTRAX_PHONE || settings.ownerNumber || '').replace(/[^0-9]/g, ''))
+        : await getPhoneNumber();
+    if (savedSession) process.env.ULTRAX_SESSION_PATH = savedSession.sessionPath;
     // Single installations use the hosted restriction and manual-update APIs,
     // but never the hosted General pairing relay.
     process.env.ULTRAX_RUNTIME_MODE = 'single';
-    process.env.ULTRAX_PHONE = phone;
-    ensureSingleOwner(phone);
+    if (phone) {
+        process.env.ULTRAX_PHONE = phone;
+        ensureSingleOwner(phone);
+    }
 
-    // Set path for index.js to use
-    process.env.ULTRAX_SESSION_PATH = path.join(SESSIONS_DIR, phone);
+    // Reuse the exact saved auth directory, including legacy and worker-style
+    // layouts; only new pairings create/use sessions/<phone>.
+    process.env.ULTRAX_SESSION_PATH = savedSession?.sessionPath || path.join(SESSIONS_DIR, phone);
 
     // A .update command stages verified files and requests a restart. Apply
     // those files before loading the normal runtime, so no live command can
