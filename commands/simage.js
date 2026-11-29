@@ -1,8 +1,8 @@
 const { warnBox } = require('../lib/styleBox');
 let sharp = null;
-try { sharp = require('sharp'); } catch (_) {
-    console.warn('[SIMAGE] ⚠️ sharp not available — simage command disabled');
-}
+let jimp = null;
+try { sharp = require('sharp'); } catch (_) {}
+try { jimp = require('jimp'); } catch (_) {}
 const fs = require('fs');
 const fsPromises = require('fs/promises');
 const fse = require('fs-extra');
@@ -24,8 +24,8 @@ const scheduleFileDeletion = (filePath) => {
 };
 
 const convertStickerToImage = async (sock, quotedMessage, chatId) => {
-    if (!sharp) {
-        await sock.sendMessage(chatId, { text: warnBox('*simage is unavailable on this server* — sharp module not installed.') });
+    if (!sharp && !jimp) {
+        await sock.sendMessage(chatId, { text: warnBox('*simage is unavailable on this server* — neither sharp nor jimp module installed.') });
         return;
     }
     try {
@@ -43,7 +43,15 @@ const convertStickerToImage = async (sock, quotedMessage, chatId) => {
         for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
 
         await fsPromises.writeFile(stickerFilePath, buffer);
-        await sharp(stickerFilePath).toFormat('png').toFile(outputImagePath);
+
+        if (sharp) {
+            await sharp(stickerFilePath).toFormat('png').toFile(outputImagePath);
+        } else {
+            const img = await jimp.read(stickerFilePath);
+            img.quality(100);
+            const buf = await img.getBufferAsync(jimp.MIME_PNG || 'image/png');
+            await fsPromises.writeFile(outputImagePath, buf);
+        }
 
         const imageBuffer = await fsPromises.readFile(outputImagePath);
         await sock.sendMessage(chatId, { image: imageBuffer, caption: `✅ Here is the converted image!` });

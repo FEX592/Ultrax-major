@@ -2,10 +2,13 @@
 
 const fs = require('fs');
 const path = require('path');
+
+// sharp is preferred; jimp is the fallback for Termux/Android where the
+// sharp native binding often fails to compile (needs glibc; Android is bionic).
 let sharp = null;
-try { sharp = require('sharp'); } catch (error) {
-  console.warn('[IMAGE] Sharp unavailable — image-editing commands will be disabled:', error.message);
-}
+let jimp = null;
+try { sharp = require('sharp'); } catch (_) {}
+try { jimp = require('jimp'); } catch (_) {}
 const { createWorker } = require('tesseract.js');
 const { downloadContentFromMessage } = require('../lib/baileys');
 const { errorBox } = require('../lib/styleBox');
@@ -51,7 +54,16 @@ async function downloadImageBuffer(message) {
   }
   const buffer = Buffer.concat(chunks);
   if (!buffer.length) throw new Error('The image could not be downloaded.');
-  const metadata = await sharp(buffer, { animated: false, limitInputPixels: MAX_IMAGE_PIXELS }).metadata();
+
+  let metadata;
+  if (sharp) {
+    metadata = await sharp(buffer, { animated: false, limitInputPixels: MAX_IMAGE_PIXELS }).metadata();
+  } else if (jimp) {
+    const img = await jimp.read(buffer);
+    metadata = { width: img.bitmap.width, height: img.bitmap.height, hasAlpha: true };
+  } else {
+    throw new Error('No image processor available (sharp or jimp).');
+  }
   if (!metadata.width || !metadata.height) throw new Error('Unsupported or invalid image.');
   return { buffer, metadata };
 }
@@ -93,30 +105,66 @@ async function cropImage(buffer, metadata, cropArg) {
   }
   crop.left = Math.max(0, Math.floor((metadata.width - crop.width) / 2));
   crop.top = Math.max(0, Math.floor((metadata.height - crop.height) / 2));
-  const format = metadata.hasAlpha ? 'png' : 'jpeg';
-  return { buffer: await buildOutput(sharp(buffer).extract(crop), format).toBuffer(), format, crop };
+
+  if (sharp) {
+    const format = metadata.hasAlpha ? 'png' : 'jpeg';
+    return { buffer: await buildOutput(sharp(buffer).extract(crop), format).toBuffer(), format, crop };
+  }
+  // jimp fallback
+  const img = await jimp.read(buffer);
+  img.crop(crop.left, crop.top, crop.width, crop.height);
+  const format = 'png';
+  const buf = await img.getBufferAsync(jimp.MIME_PNG || 'image/png');
+  return { buffer: buf, format, crop };
 }
 
 async function removePlainBackground(buffer) {
-  const image = sharp(buffer).ensureAlpha();
-  const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
-  for (let index = 0; index < data.length; index += info.channels) {
+  if (sharp) {
+    const image = sharp(buffer).ensureAlpha();
+    const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+    for (let index = 0; index < data.length; index += info.channels) {
+      const r = data[index];
+      const g = data[index + 1];
+      const b = data[index + 2];
+      if (r >= 238 && g >= 238 && b >= 238 && Math.max(r, g, b) - Math.min(r, g, b) < 18) data[index + 3] = 0;
+    }
+    return sharp(data, { raw: info }).png().toBuffer();
+  }
+  // jimp fallback — direct bitmap pixel access
+  const img = await jimp.read(buffer);
+  const data = img.bitmap.data;
+  for (let index = 0; index < data.length; index += 4) {
     const r = data[index];
     const g = data[index + 1];
     const b = data[index + 2];
     if (r >= 238 && g >= 238 && b >= 238 && Math.max(r, g, b) - Math.min(r, g, b) < 18) data[index + 3] = 0;
   }
-  return sharp(data, { raw: info }).png().toBuffer();
+  return img.getBufferAsync(jimp.MIME_PNG || 'image/png');
 }
 
 async function upscaleImage(buffer, metadata) {
   const width = Math.min(MAX_DIMENSION, Math.max(1, metadata.width * 2));
   const height = Math.min(MAX_DIMENSION, Math.max(1, metadata.height * 2));
-  return sharp(buffer).resize(width, height, { kernel: sharp.kernel.lanczos3 }).sharpen().png().toBuffer();
+  if (sharp) {
+    return sharp(buffer).resize(width, height, { kernel: sharp.kernel.lanczos3 }).sharpen().png().toBuffer();
+  }
+  const img = await jimp.read(buffer);
+  img.resize(width, height, jimp.RESIZE_LANCZOS).sharpen();
+  return img.getBufferAsync(jimp.MIME_PNG || 'image/png');
 }
 
 async function recognizeText(buffer) {
-  const preprocessed = await sharp(buffer).grayscale().normalize().png().toBuffer();
+  if (sharp) {
+    const preprocessed = await sharp(buffer).grayscale().normalize().png().toBuffer();
+    return runOCR(preprocessed);
+  }
+  const img = await jimp.read(buffer);
+  img.greyscale();
+  const preprocessed = await img.getBufferAsync(jimp.MIME_PNG || 'image/png');
+  return runOCR(preprocessed);
+}
+
+async function runOCR(preprocessed) {
   let worker;
   try {
     worker = await createWorker('eng', 1, {
@@ -149,8 +197,8 @@ async function imageToolsCommand(sock, chatId, message, userMessage, senderId) {
   const tool = (userMessage.match(/^\.([a-z]+)/i)?.[1] || '').toLowerCase();
   const supported = new Set(['removebg', 'crop', 'enhance', 'compress', 'convert', 'resize', 'upscale', 'ocr']);
   if (!supported.has(tool)) return false;
-  if (!sharp) {
-    await sock.sendMessage(chatId, { text: 'Image editing is unavailable on this Termux installation because the Sharp native module is missing. The rest of the bot can still run.' }, { quoted: message });
+  if (!sharp && !jimp) {
+    await sock.sendMessage(chatId, { text: 'Image editing is unavailable on this Termux installation because neither Sharp nor Jimp is available. The rest of the bot can still run.' }, { quoted: message });
     return true;
   }
 
@@ -166,17 +214,42 @@ async function imageToolsCommand(sock, chatId, message, userMessage, senderId) {
         const result = await cropImage(buffer, metadata, argument);
         output = { image: result.buffer, caption: `🖼️ Cropped image (${result.crop.width}×${result.crop.height})` };
       } else if (tool === 'enhance') {
-        output = { image: await sharp(buffer).modulate({ brightness: 1.05, saturation: 1.04 }).sharpen().png().toBuffer(), caption: '✨ Image enhanced.' };
+        if (sharp) {
+          output = { image: await sharp(buffer).modulate({ brightness: 1.05, saturation: 1.04 }).sharpen().png().toBuffer(), caption: '✨ Image enhanced.' };
+        } else {
+          const img = await jimp.read(buffer);
+          img.brightness(0.05).saturation(0.04).sharpen();
+          output = { image: await img.getBufferAsync(jimp.MIME_PNG || 'image/png'), caption: '✨ Image enhanced.' };
+        }
       } else if (tool === 'compress') {
-        output = { image: await sharp(buffer).jpeg({ quality: 72, mozjpeg: true }).toBuffer(), caption: '🗜️ Image compressed.' };
+        if (sharp) {
+          output = { image: await sharp(buffer).jpeg({ quality: 72, mozjpeg: true }).toBuffer(), caption: '🗜️ Image compressed.' };
+        } else {
+          const img = await jimp.read(buffer);
+          img.quality(72);
+          output = { image: await img.getBufferAsync(jimp.MIME_JPEG || 'image/jpeg'), caption: '🗜️ Image compressed.' };
+        }
       } else if (tool === 'convert') {
         const target = argument.toLowerCase() === 'jpg' ? 'jpeg' : argument.toLowerCase();
         if (!['png', 'jpeg', 'webp'].includes(target)) throw new Error(usageFor(tool));
-        output = { image: await buildOutput(sharp(buffer), target).toBuffer(), caption: `🔁 Converted to ${target === 'jpeg' ? 'JPG' : target.toUpperCase()}.` };
+        if (sharp) {
+          output = { image: await buildOutput(sharp(buffer), target).toBuffer(), caption: `🔁 Converted to ${target === 'jpeg' ? 'JPG' : target.toUpperCase()}.` };
+        } else {
+          const img = await jimp.read(buffer);
+          const mime = target === 'jpeg' ? jimp.MIME_JPEG : target === 'webp' ? jimp.MIME_WEBP : jimp.MIME_PNG;
+          img.quality(90);
+          output = { image: await img.getBufferAsync(mime), caption: `🔁 Converted to ${target === 'jpeg' ? 'JPG' : target.toUpperCase()}.` };
+        }
       } else if (tool === 'resize') {
         const dimensions = parseDimensions(argument);
         if (!dimensions) throw new Error(usageFor(tool));
-        output = { image: await sharp(buffer).resize(dimensions.width, dimensions.height, { fit: 'inside', withoutEnlargement: false }).png().toBuffer(), caption: `↔️ Resized within ${dimensions.width}×${dimensions.height}.` };
+        if (sharp) {
+          output = { image: await sharp(buffer).resize(dimensions.width, dimensions.height, { fit: 'inside', withoutEnlargement: false }).png().toBuffer(), caption: `↔️ Resized within ${dimensions.width}×${dimensions.height}.` };
+        } else {
+          const img = await jimp.read(buffer);
+          img.resize(dimensions.width, dimensions.height, jimp.SCALE_INSIDE);
+          output = { image: await img.getBufferAsync(jimp.MIME_PNG || 'image/png'), caption: `↔️ Resized within ${dimensions.width}×${dimensions.height}.` };
+        }
       } else if (tool === 'upscale') {
         output = { image: await upscaleImage(buffer, metadata), caption: '🔎 Upscaled 2× with local high-quality resize and sharpening.' };
       } else if (tool === 'ocr') {
@@ -198,5 +271,3 @@ module.exports.cropImage = cropImage;
 module.exports.parseDimensions = parseDimensions;
 module.exports.recognizeText = recognizeText;
 module.exports.removePlainBackground = removePlainBackground;
-module.exports.upscaleImage = upscaleImage;
-module.exports.usageFor = usageFor;
