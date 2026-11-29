@@ -112,7 +112,13 @@ async function getPhoneNumber() {
 function ensureSingleOwner(phone) {
     const ownerFile = path.join(__dirname, 'data', 'owner.json');
     try {
-        const current = JSON.parse(fs.readFileSync(ownerFile, 'utf8'));
+        fs.mkdirSync(path.dirname(ownerFile), { recursive: true });
+        let current = [];
+        try {
+            current = JSON.parse(fs.readFileSync(ownerFile, 'utf8'));
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+        }
         const owners = Array.isArray(current) ? current : [];
         if (!owners.some(owner => String(owner).replace(/[^0-9]/g, '') === phone)) {
             owners.unshift(phone);

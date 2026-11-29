@@ -184,7 +184,6 @@ if (!process.send) {
 //      keep whiplashing the bot every 60s.
 //   3. If heap STILL exceeds 98% after emergency relief + GC, exit 1 so
 //      cluster.js restarts a clean worker instead of serving a zombie.
-let owner = JSON.parse(fs.readFileSync('./data/owner.json'))
 
 function _heapCeilingMB() {
     // package.json "start" passes --max-old-space-size=768 (default);
