@@ -920,7 +920,11 @@ async function startXeonBotInc() {
                 code === 400;
         };
         const _announcePairingCode = (code, { reminder = false } = {}) => {
-            const spaced = code.split('').join(' ');
+            // WhatsApp's pairing endpoint uses the raw 8-character code. The
+            // hyphenated form is display-only; telling users to submit the
+            // hyphenated value makes the phone report "incorrect code".
+            const rawCode = String(code).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+            const displayCode = rawCode.match(/.{1,4}/g)?.join('-') || rawCode;
             const lines = [
                 '[PAIR]',
                 '',
@@ -928,7 +932,7 @@ async function startXeonBotInc() {
                 '  ║                                    ║',
                 `  ║      YOUR PAIRING CODE:           ║`,
                 `  ║                                    ║`,
-                `  ║        ${spaced.padEnd(28, ' ')}║`,
+                `  ║        ${displayCode.padEnd(28, ' ')}║`,
                 '  ║                                    ║',
                 '  ╚══════════════════════════════════╝',
                 '',
@@ -940,11 +944,11 @@ async function startXeonBotInc() {
                     '2. Tap Settings (⚙️) > Linked Devices',
                     '3. Tap "Link a Device"',
                     '4. Tap "Link with phone number instead"',
-                    `5. Enter the code above: ${code}`,
+                    `5. Enter exactly: ${rawCode} (no hyphen or spaces)`,
                     ''
                 );
             } else {
-                lines.push(`(still waiting for pairing — code is still ${code})`, '');
+                lines.push(`(still waiting for pairing — code is still ${displayCode}; enter ${rawCode} without separators)`, '');
             }
             // One console.log call, one string starting with '[PAIR]' — the
             // console sanitizer gates on the first line only, so this whole
@@ -958,8 +962,7 @@ async function startXeonBotInc() {
             let lastErr = null;
             for (let attempt = 1; attempt <= _REQUEST_MAX_ATTEMPTS; attempt++) {
                 try {
-                    let code = await XeonBotInc.requestPairingCode(phoneNumber)
-                    code = code?.match(/.{1,4}/g)?.join('-') || code
+                    const code = await XeonBotInc.requestPairingCode(phoneNumber)
                     _announcePairingCode(code);
                     // Re-announce every 45s so the code doesn't scroll out of
                     // view on a small mobile panel console while other boot/
@@ -1020,9 +1023,15 @@ async function startXeonBotInc() {
         // separate unpatched channel needed (see the top-of-file note by
         // SESSION_PATH for why it's nested there now).
         const _markExists = () => _pendingPairingMark.exists();
-        let _pairCodeRequested = _markExists();
+        // A marker without creds.pairingCode is stale (for example after a
+        // failed request or a manually cleared session) and must not prevent
+        // generation of a fresh code.
+        const _hasStoredPairingCode = () => Boolean(XeonBotInc.authState.creds.pairingCode);
+        let _pairCodeRequested = _markExists() && _hasStoredPairingCode();
+        if (!_pairCodeRequested && _markExists()) _pendingPairingMark.clear();
         if (_pairCodeRequested) {
             console.log(chalk.cyan('[PAIR] Code already requested for this pairing — reconnecting with the SAME code (surviving the 515 reset)'));
+            _announcePairingCode(XeonBotInc.authState.creds.pairingCode);
         }
         const _requestOnceOpen = () => {
             if (_pairCodeRequested) return;
