@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# WhatsApp linked-device credentials and session state (never commit)
+session/
+sessions/
+session_backup_*/
+creds.json
+*.json.bak
+
+# Runtime/user state
+data/
+baileys_store.json
+baileys_store_multi.json
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+yt-cookies.txt
+
+# Temporary output
+tmp/
+temp/
+*.log
+
+yt-dlp
+bin/yt-dlp
+
+# OS junk
+.DS_Store
+Thumbs.db

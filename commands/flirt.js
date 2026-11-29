@@ -1,0 +1,102 @@
+const { errorBox } = require('../lib/styleBox');
+function flirtCommand(sock, chatId, message) {
+    try {
+        const flirts = [
+            "Are you a magician? Because every time I look at you, everyone else disappears.",
+            "I was going to play it cool, but you made that impossible.",
+            "Do you believe in fate? Because this conversation feels intentional.",
+            "Are you Google? Because you have everything I’ve been searching for.",
+            "I didn’t plan on flirting today… but here you are.",
+            "Are you a time traveler? Because I see you in my future.",
+            "If confidence had a face, it would look a lot like you.",
+            "I was doing just fine until you showed up and distracted me.",
+            "Are you a keyboard? Because you’re exactly my type.",
+            "I don’t usually get impressed easily, but you’re doing something right.",
+            "If attraction was a language, you’d be speaking it fluently.",
+            "I don’t know what it is about you, but it’s working.",
+            "Are you a notification? Because you instantly have my attention.",
+            "I was going to send something casual, but you don’t inspire casual.",
+            "Do you know what’s interesting? The way you make conversations better.",
+            "If we were strangers in a café, I’d still find a reason to talk to you.",
+            "Are you a spark? Because you just lit up my interest.",
+            "I didn’t expect this conversation to feel this easy.",
+            "Are you gravity? Because I keep getting pulled toward you.",
+            "I wasn’t searching for anything… but I think I just found it.",
+            "If charm was currency, you’d be rich by now.",
+            "I don’t usually smile at my phone, but here we are.",
+            "Are you a plot twist? Because you just made things interesting.",
+            "If confidence was contagious, I’d already have caught it from you.",
+            "I don’t know how you’re doing it, but you have my attention.",
+            "Are you a good story? Because I don’t want this to end.",
+            "I was planning to sleep early, then you happened.",
+            "If attraction had levels, you just unlocked a new one.",
+            "I wasn’t ready for how smooth this feels.",
+            "Are you a coincidence? Because you feel way too perfect.",
+            "I don’t usually flirt… but you make it tempting.",
+            "If interest had a sound, mine just got louder.",
+            "I didn’t expect a simple chat to feel like this.",
+            "Are you a highlight? Because you just made my day stand out.",
+            "I was fine being single until this conversation started.",
+            "If vibes were people, you’d be my favorite one here.",
+            "Are you a good decision? Because you feel like one.",
+            "I didn’t plan this, but I’m glad it happened.",
+            "If attraction was a sport, I’d already be invested.",
+            "You’re the kind of distraction I don’t mind.",
+            "I don’t know where this is going, but I like the direction.",
+            "If charm had a scale, you’d break it.",
+            "I wasn’t expecting much today, then you showed up.",
+            "Are you a reason? Because you just gave my day one.",
+            "If this conversation had a rating, it’d be five stars.",
+            "I didn’t know I needed this interaction until now.",
+            "Are you a vibe? Because you just changed mine.",
+            "I don’t usually lose focus, but you’re doing a great job.",
+            "If attraction was electricity, we’d already need insulation.",
+            "I don’t flirt often, but you make it feel natural.",
+            "If confidence was art, you’d be a masterpiece.",
+            "You’re the reason conversations feel better today.",
+            "I don’t know what you did, but you just stood out.",
+            "If charm was a superpower, yours would be unfair.",
+            "I wasn’t planning on getting distracted like this.",
+            "Are you a good song? Because I want this on repeat.",
+            "If attraction was timing, yours is perfect.",
+            "I didn’t expect this moment to be this interesting.",
+            "You have that rare kind of energy people notice.",
+            "If this was a movie scene, I wouldn’t skip it.",
+            "I don’t usually get curious this fast.",
+            "Are you a spark or am I just feeling the chemistry?",
+            "I didn’t think I’d enjoy this chat this much.",
+            "If confidence was contagious, I’d be smiling already.",
+            "I don’t know how you did it, but you caught my interest.",
+            "If charm had weight, you’d tip the scale.",
+            "I wasn’t ready, but I’m definitely interested.",
+            "Are you a highlight reel? Because you stand out.",
+            "I don’t usually get impressed, but here we are.",
+            "If attraction was a path, I’d follow it.",
+            "You’re the kind of presence people remember.",
+            "I didn’t expect to enjoy this as much as I do.",
+            "If this feeling had a name, it’d be curiosity.",
+            "I don’t flirt easily, but you made it simple.",
+            "Are you a good idea? Because you feel like one.",
+            "I wasn’t looking for this, but I’m glad it happened.",
+            "If interest had a direction, it’d be toward you.",
+            "I don’t know where this goes, but I’m open.",
+            "Are you a plot twist? Because you changed the vibe.",
+            "I didn’t expect this conversation to stand out.",
+            "If charm was a habit, you’d be consistent.",
+            "I wasn’t prepared for how natural this feels.",
+            "If attraction was a signal, yours is strong.",
+            "I don’t usually say this, but I’m intrigued."
+        ];
+
+        const flirt = flirts[Math.floor(Math.random() * flirts.length)];
+        sock.sendMessage(chatId, { text: `╭─「😏」 *Flirt*\n${flirt}` });
+
+    } catch (error) {
+        console.error('Error in flirt command:', error);
+        sock.sendMessage(chatId, {
+            text: errorBox('failed to send flirt message.')
+        });
+    }
+}
+
+module.exports = { flirtCommand };
