@@ -21,7 +21,7 @@ git clone --branch main https://github.com/FEX592/Ultrax-Major.git "$HOME/Ultrax
 cd "$HOME/Ultrax-Major" && bash scripts/install-termux.sh
 ```
 
-After setup, open a new Termux session and run `ultrax` to start the bot. See [ULTRAX_SETUP.md](ULTRAX_SETUP.md#termux-installation) for details and Android limitations.
+After setup, open a new Termux session and run `ultrax` to start the bot. The installed launcher forwards every invocation to `scripts/ultrax.js`, so reset commands and normal startup use the same entry point. See [ULTRAX_SETUP.md](ULTRAX_SETUP.md#termux-installation) for details and Android limitations.
 
 ### Terminal reset commands
 
@@ -33,7 +33,7 @@ ultrax reset               # delete everything except .env
 ultrax reset session --yes # non-interactive fresh-pair reset
 ```
 
-`ultrax reset session` removes all paired credentials and data metadata. `ultrax reset` is a true fresh-install reset: it removes the project files, dependencies, source, caches, and generated state, preserving only `.env`; reinstall or clone the bot again afterward. Without `--yes`, type `RESET` when prompted. Stop the bot before resetting so it does not recreate or rewrite the session while it is running.
+`ultrax reset session` removes all paired credentials and data metadata. `ultrax reset` is a true fresh-install reset: it removes the project files, dependencies, source, caches, and generated state, preserving only `.env`; reinstall or clone the bot again afterward. Without `--yes`, type `RESET` when prompted. The reset command stops the recorded runtime before deleting state, so it does not recreate or rewrite the session while it is running.
 
 ## Recent v12.8 fixes
 

@@ -23,12 +23,15 @@ async function main(argv = process.argv.slice(2)) {
     // does not change `ultrax` (no arguments), while reset commands remain
     // handled locally without starting the bot first.
     if (argv.length === 0) {
-        const result = spawnSync('npm', ['start'], { stdio: 'inherit' });
-        if (result.error) {
-            console.error('[ULTRAX] Could not start the bot:', result.error.message);
-            return 1;
+        while (true) {
+            const result = spawnSync('npm', ['start'], { stdio: 'inherit' });
+            if (result.error) {
+                console.error('[ULTRAX] Could not start the bot:', result.error.message);
+                return 1;
+            }
+            if (result.status !== 75) return typeof result.status === 'number' ? result.status : 1;
+            console.log('[ULTRAX] Update restart requested; starting the bot again...');
         }
-        return typeof result.status === 'number' ? result.status : 1;
     }
     if (argv[0] !== 'reset') {
         usage();
