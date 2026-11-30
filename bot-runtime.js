@@ -1382,9 +1382,10 @@ async function startXeonBotInc() {
                 backupSession();
                 pruneOldBackups();
                 console.log(chalk.red('[RECONNECT] Conflict/replaced close detected. Auth data was preserved; stop any other bot process using this session, then restart once.'));
-                // This supervisor does not auto-relaunch child exits. Exit only
-                // after the socket is retired so competing owners cannot churn.
-                setImmediate(() => process.exit(1));
+                // index.js automatically relaunches nonzero child exits. Use a
+                // clean stop here so the same credentials are not reopened
+                // immediately after WhatsApp reports a conflicting connection.
+                setImmediate(() => process.exit(0));
                 return;
             }
 
