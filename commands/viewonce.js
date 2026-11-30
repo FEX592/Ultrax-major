@@ -66,7 +66,7 @@ async function viewonceCommand(sock, chatId, message) {
     trace('AUTH', { isOwnerOrSudo: ownerAccess.isOwnerOrSudo === true });
     if (!ownerAccess.isOwnerOrSudo) {
         trace('STOP_UNAUTHORIZED', { elapsedMs: Date.now() - startedAt });
-        return sock.sendMessage(chatId, { text: errorBox('Only the owner or a sudo user can unlock view-once media.') }, { quoted: message });
+        return;
     }
 
     const contextInfo = message.message?.extendedTextMessage?.contextInfo;

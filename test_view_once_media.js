@@ -140,16 +140,16 @@ async function run() {
         }
         return originalLoad.call(this, request, parent, isMain);
     };
-    let deniedMessage;
+    let deniedCalls = 0;
     try {
         const manualUnlock = require('./commands/viewonce');
-        await manualUnlock({ sendMessage: async (_jid, payload) => { deniedMessage = payload.text; } }, '123@g.us', {
+        await manualUnlock({ sendMessage: async () => { deniedCalls += 1; } }, '123@g.us', {
             key: { remoteJid: '123@g.us', participant: '999@s.whatsapp.net' },
         });
     } finally {
         Module._load = originalLoad;
     }
-    assert.match(deniedMessage, /Only the owner or a sudo user/);
+    assert.strictEqual(deniedCalls, 0, 'unauthorized view-once commands must be silent');
 
     console.log('view-once media regression tests passed');
 }
