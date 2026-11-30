@@ -1,41 +1,30 @@
 'use strict';
 
 /**
- * Install the latest published plogme package before every bot start.
+ * Verify the repository-vendored Baileys package before startup.
  *
- * This intentionally uses the user's requested `npm i plogme` command rather
- * than a fixed package version or a GitHub checkout. Set
- * ULTRAX_SKIP_BAILEYS_UPDATE=1 for an offline/emergency start.
+ * This branch intentionally does not run npm install. The bot wrapper loads
+ * vendor/plogme directly, so the tested library cannot be overwritten by a
+ * startup updater or by a mutable latest tag.
  */
-const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
 
-if (process.env.ULTRAX_SKIP_BAILEYS_UPDATE === '1') {
-    console.log('[BAILEYS] Update skipped (ULTRAX_SKIP_BAILEYS_UPDATE=1).');
-    process.exit(0);
-}
+const packageDir = path.resolve(__dirname, '..', 'vendor', 'plogme');
+const packageFile = path.join(packageDir, 'package.json');
 
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-console.log('[BAILEYS] Installing the latest published plogme package with: npm i plogme --no-save');
-
-const result = spawnSync(npm, ['i', 'plogme', '--no-save'], {
-    cwd: process.cwd(),
-    stdio: 'inherit',
-    shell: false,
-});
-
-if (result.error) {
-    console.warn(`[BAILEYS] npm i plogme failed to start: ${result.error.message}`);
-    process.exit(0);
-}
-
-if (result.status !== 0) {
-    console.warn(`[BAILEYS] npm i plogme exited with status ${result.status}; keeping the existing installation and starting the bot.`);
-    process.exit(0);
+if (!fs.existsSync(packageFile)) {
+    console.error(`[BAILEYS] Vendored package is missing: ${packageFile}`);
+    process.exit(1);
 }
 
 try {
-    const installedVersion = require('plogme/package.json').version;
-    console.log(`[BAILEYS] plogme ${installedVersion} is installed.`);
+    const metadata = JSON.parse(fs.readFileSync(packageFile, 'utf8'));
+    if (metadata.name !== 'plogme' || !metadata.version) {
+        throw new Error('vendor/plogme/package.json has unexpected package metadata');
+    }
+    console.log(`[BAILEYS] Using repository-vendored ${metadata.name} ${metadata.version}; no network update performed.`);
 } catch (error) {
-    console.warn(`[BAILEYS] npm reported success, but plogme could not be loaded: ${error.message}`);
+    console.error(`[BAILEYS] Vendored package verification failed: ${error.message}`);
+    process.exit(1);
 }

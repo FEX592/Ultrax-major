@@ -48,6 +48,7 @@ const { Boom } = require('@hapi/boom')
 const fs = require('fs')
 const FileType = require('file-type')
 const path = require('path')
+const { pathToFileURL } = require('node:url')
 const axios = require('axios')
 // Load main.js — wrap in try/catch to surface the REAL error
 let _main, handleMessages, handleGroupParticipantUpdate, handleStatus;
@@ -470,11 +471,11 @@ async function startXeonBotInc() {
             getAggregateVotesInPollMessage = baileys.getAggregateVotesInPollMessage;
             // PHONENUMBER_MCC: try new path first, fall back to legacy path
             try {
-                const gen = await import('plogme/lib/Utils/generics.js');
+                const gen = await import(pathToFileURL(path.join(__dirname, 'vendor/plogme/lib/Utils/generics.js')).href);
                 PHONENUMBER_MCC = gen.PHONENUMBER_MCC;
             } catch (_) {
                 try {
-                    const gen = await import('plogme/lib/Utils/generics');
+                    const gen = await import(pathToFileURL(path.join(__dirname, 'vendor/plogme/lib/Utils/generics.js')).href);
                     PHONENUMBER_MCC = gen.PHONENUMBER_MCC;
                 } catch (_2) {
                     PHONENUMBER_MCC = {}; // fallback — pairing code still works without it
