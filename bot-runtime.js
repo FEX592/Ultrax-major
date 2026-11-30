@@ -538,7 +538,12 @@ async function startXeonBotInc() {
         // Android explicitly with ULTRAX_VIEWONCE_ANDROID=1 after confirming
         // the account supports phone-class companion linking.
         if (_sessionBrowserTuple === null) {
-            const androidCompanion = process.env.ULTRAX_VIEWONCE_ANDROID === '1';
+            const androidRequested = process.env.ULTRAX_VIEWONCE_ANDROID === '1';
+            // Pair with the web-class identity first. WolfSocket's Android
+            // view-once test is a reconnect test over an already-registered
+            // auth state; asking for a phone-class identity during initial
+            // pairing can make WhatsApp reject or stall the link.
+            const androidCompanion = androidRequested && state.creds.registered;
             // Equivalent to plogme's Browsers.android('13'). The first
             // element is the Android release/device label; the second must
             // be exactly "Android" so registration uses ANDROID_PHONE.
@@ -551,6 +556,8 @@ async function startXeonBotInc() {
                 console.log(chalk.yellow(
                     `[BAILEYS] Android phone-class companion identity enabled${state.creds.registered ? ' for an existing session; a full re-pair may be required' : ''}.`
                 ));
+            } else if (androidRequested && !state.creds.registered) {
+                console.log(chalk.yellow('[BAILEYS] Android view-once identity requested, but disabled during initial pairing; pair as web first, then restart with the flag enabled.'));
             }
         }
 
