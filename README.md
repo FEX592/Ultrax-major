@@ -28,12 +28,12 @@ After setup, open a new Termux session and run `ultrax` to start the bot. See [U
 Use the installed `ultrax` command to recover a broken pairing or clear generated runtime state:
 
 ```sh
-ultrax reset session       # remove WhatsApp auth/session state only
-ultrax reset               # remove sessions plus runtime data and caches
-ultrax reset session --yes # non-interactive session reset
+ultrax reset session       # delete sessions/ and data/ for a fresh pair
+ultrax reset               # delete everything except .env
+ultrax reset session --yes # non-interactive fresh-pair reset
 ```
 
-The reset command preserves source code, dependencies, settings, `.env`, and assets. Without `--yes`, type `RESET` when prompted. Stop the bot before resetting so it does not recreate or rewrite the session while it is running.
+`ultrax reset session` removes all paired credentials and data metadata. `ultrax reset` is a true fresh-install reset: it removes the project files, dependencies, source, caches, and generated state, preserving only `.env`; reinstall or clone the bot again afterward. Without `--yes`, type `RESET` when prompted. Stop the bot before resetting so it does not recreate or rewrite the session while it is running.
 
 ## Recent v12.8 fixes
 

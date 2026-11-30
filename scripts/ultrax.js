@@ -7,12 +7,12 @@ function usage() {
     console.log([
         'ULTRAX terminal commands',
         '',
-        '  ultrax reset session       Clear WhatsApp auth/session state only',
-        '  ultrax reset               Reset sessions and runtime data/cache',
+        '  ultrax reset session       Delete sessions/ and data/ for a fresh pair',
+        '  ultrax reset               Delete everything except .env (fresh install)',
         '  ultrax reset --yes         Non-interactive whole reset',
         '  ultrax reset session --yes Non-interactive session reset',
         '',
-        'Both reset modes preserve source code, dependencies, settings, .env, and assets.',
+        'Both modes are destructive. The full reset preserves only .env.',
     ].join('\n'));
 }
 
