@@ -2,6 +2,7 @@
 'use strict';
 
 const { resetBot } = require('../lib/resetBot');
+const { spawnSync } = require('node:child_process');
 
 function usage() {
     console.log([
@@ -17,6 +18,18 @@ function usage() {
 }
 
 async function main(argv = process.argv.slice(2)) {
+    // This file is also the stable `ultrax` entry point. Keep normal startup
+    // behavior here so replacing an old Termux/proot launcher with this file
+    // does not change `ultrax` (no arguments), while reset commands remain
+    // handled locally without starting the bot first.
+    if (argv.length === 0) {
+        const result = spawnSync('npm', ['start'], { stdio: 'inherit' });
+        if (result.error) {
+            console.error('[ULTRAX] Could not start the bot:', result.error.message);
+            return 1;
+        }
+        return typeof result.status === 'number' ? result.status : 1;
+    }
     if (argv[0] !== 'reset') {
         usage();
         return 0;
