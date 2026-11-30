@@ -8,7 +8,7 @@ const store = require('./lib/lightweight_store');
 
 (async () => {
     const sessionTargets = resetTargets('session').map(item => path.relative(ROOT, item));
-    for (const expected of ['sessions', 'session', 'data', 'baileys_store.json', 'temp']) {
+    for (const expected of ['sessions', 'session', 'data', 'baileys_store.json', 'temp', 'tmp']) {
         assert(sessionTargets.includes(expected), `session reset must remove ${expected}`);
     }
     assert(!sessionTargets.includes('.env'), 'session reset must preserve .env');

@@ -7,7 +7,7 @@ function usage() {
     console.log([
         'ULTRAX terminal commands',
         '',
-        '  ultrax reset session       Delete sessions/ and data/ for a fresh pair',
+        '  ultrax reset session       Delete sessions/, data/, and runtime caches for a fresh pair',
         '  ultrax reset               Delete everything except .env (fresh install)',
         '  ultrax reset --yes         Non-interactive whole reset',
         '  ultrax reset session --yes Non-interactive session reset',
