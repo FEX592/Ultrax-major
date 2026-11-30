@@ -61,6 +61,9 @@ if [[ ! -f "$BOT_DIR/package.json" || ! -d "$BOT_DIR/node_modules" ]]; then
   exit 1
 fi
 cd -- "$BOT_DIR" || exit 1
+if [[ "${1:-}" == "reset" ]]; then
+  exec node "$BOT_DIR/scripts/ultrax.js" "$@"
+fi
 while true; do
   npm start
   status=$?
