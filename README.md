@@ -23,6 +23,18 @@ cd "$HOME/Ultrax-Major" && bash scripts/install-termux.sh
 
 After setup, open a new Termux session and run `ultrax` to start the bot. See [ULTRAX_SETUP.md](ULTRAX_SETUP.md#termux-installation) for details and Android limitations.
 
+### Terminal reset commands
+
+Use the installed `ultrax` command to recover a broken pairing or clear generated runtime state:
+
+```sh
+ultrax reset session       # remove WhatsApp auth/session state only
+ultrax reset               # remove sessions plus runtime data and caches
+ultrax reset session --yes # non-interactive session reset
+```
+
+The reset command preserves source code, dependencies, settings, `.env`, and assets. Without `--yes`, type `RESET` when prompted. Stop the bot before resetting so it does not recreate or rewrite the session while it is running.
+
 ## Recent v12.8 fixes
 
 - Faster command dispatch with non-blocking LID-to-number resolution and bounded owner lookups.

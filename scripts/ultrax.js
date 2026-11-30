@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+'use strict';
+
+const { resetBot } = require('../lib/resetBot');
+
+function usage() {
+    console.log([
+        'ULTRAX terminal commands',
+        '',
+        '  ultrax reset session       Clear WhatsApp auth/session state only',
+        '  ultrax reset               Reset sessions and runtime data/cache',
+        '  ultrax reset --yes         Non-interactive whole reset',
+        '  ultrax reset session --yes Non-interactive session reset',
+        '',
+        'Both reset modes preserve source code, dependencies, settings, .env, and assets.',
+    ].join('\n'));
+}
+
+async function main(argv = process.argv.slice(2)) {
+    if (argv[0] !== 'reset') {
+        usage();
+        return 0;
+    }
+
+    const mode = argv[1] === 'session' ? 'session' : 'full';
+    const yes = argv.includes('--yes') || argv.includes('-y');
+
+    try {
+        const result = await resetBot(mode, { yes });
+        console.log(`[ULTRAX] ${mode === 'session' ? 'Session' : 'Whole runtime'} reset complete.`);
+        if (result.removed.length) {
+            console.log('[ULTRAX] Removed: ' + result.removed.join(', '));
+        } else {
+            console.log('[ULTRAX] Nothing needed to be removed.');
+        }
+        console.log('[ULTRAX] Start the bot again to create a fresh session.');
+        return 0;
+    } catch (error) {
+        console.error('[ULTRAX] Reset failed:', error.message);
+        return 1;
+    }
+}
+
+main().then(code => { process.exitCode = code; });
