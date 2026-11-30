@@ -43,3 +43,11 @@ ultrax reset session --yes # non-interactive fresh-pair reset
 - Incoming ciphertext-only messages are logged and skipped safely; the linked-device session is preserved and retry counters are not reset on unrelated messages.
 
 WhatsApp cannot dispatch a command from a message Baileys cannot decrypt. Missing or invalid Signal keys must be repaired by WhatsApp/Baileys; this code does not claim to recover plaintext.
+
+## plogme Baileys audit branch
+
+This `plogme` branch contains only the audited, vendored Baileys-compatible package under `vendor/plogme/`. Those files belong to the upstream `plogme` Baileys fork and are not original ULTRAX-MAJOR bot code. The same vendored package is integrated into the separate `feat/local-baileys-viewonce-retry` branch; this branch is provided for isolated Baileys/plogme review.
+
+The audit compared `plogme@2.2.16` with `wolfsocket@1.1.0`. The vendored package includes the wolfsocket-style view-once sender retry for retryable `view_once` unavailable messages. It also includes the Android pairing fixes: preserving `pushName` in the login payload, removing unsupported Android history capability flags, and persisting `creds.registered: true` after successful pairing. These changes target Android sessions that complete login, remain stuck loading, and then disconnect with `401 conflict`.
+
+The vendored files retain the upstream `plogme` license and attribution. Review changes under `vendor/plogme/` as Baileys/plogme changes, not as bot application changes.
