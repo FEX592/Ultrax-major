@@ -6,8 +6,12 @@ fail() {
   exit 1
 }
 
-if [[ -z "${PREFIX:-}" || ! -d "$PREFIX" || ! -x "$PREFIX/bin/bash" ]] || ! command -v pkg >/dev/null 2>&1; then
-  fail "This installer must be run inside Termux."
+IN_TERMUX=0
+if command -v pkg >/dev/null 2>&1 && [[ "${PREFIX:-}" == /data/data/com.termux/* ]]; then
+  IN_TERMUX=1
+fi
+if [[ "$IN_TERMUX" -eq 0 ]] && ! command -v node >/dev/null 2>&1; then
+  fail "Run this installer in Termux, or inside a proot Linux distro with its own node and npm."
 fi
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,7 +20,11 @@ if [[ ! -f "$ROOT_DIR/package.json" || ! -f "$ROOT_DIR/index.js" ]]; then
 fi
 
 printf '%s\n' 'Installing Termux prerequisites...'
-pkg install -y git nodejs-lts npm python make clang pkg-config ffmpeg
+if [[ "$IN_TERMUX" -eq 1 ]]; then
+  pkg install -y git nodejs-lts npm python make clang pkg-config ffmpeg
+else
+  printf '%s\n' 'Detected non-Termux Linux/proot runtime; using the distro node/npm without Termux packages.'
+fi
 
 command -v node >/dev/null 2>&1 || fail "Node.js was not installed."
 command -v npm >/dev/null 2>&1 || fail "npm was not installed."
@@ -24,8 +32,13 @@ node -e 'if (Number(process.versions.node.split(".")[0]) < 20) { console.error(`
   || fail "Install a Termux Node.js version 20 or newer, then rerun this installer."
 
 cd -- "$ROOT_DIR"
-printf '%s\n' 'Installing JavaScript dependencies (skipping unsupported platform install hooks)...'
-npm install --legacy-peer-deps --ignore-scripts
+if [[ "$IN_TERMUX" -eq 1 ]]; then
+  printf '%s\n' 'Installing JavaScript dependencies (skipping unsupported Android native install hooks)...'
+  npm install --legacy-peer-deps --ignore-scripts
+else
+  printf '%s\n' 'Installing JavaScript dependencies with native install hooks enabled for proot Linux...'
+  npm install --legacy-peer-deps
+fi
 
 printf '%s\n' 'Skipping the optional SQLite native build so it cannot block Termux setup.'
 printf '%s\n' 'The bot can run in in-memory mode; chatbot history will not persist across restarts.'
@@ -68,4 +81,8 @@ printf '\nInstallation complete. To start the bot now, run: ultrax\n'
 printf '%s\n' 'Run the same command in future Termux sessions to start the bot again.'
 printf 'Bot folder: %s\n' "$ROOT_DIR"
 printf '%s\n' 'The bot runs in the foreground; keep the Termux session open while it is running.'
-printf '%s\n' 'Sharp-powered image features may be unavailable on Android/Termux.'
+if [[ "$IN_TERMUX" -eq 1 ]]; then
+  printf '%s\n' 'Sharp-powered image features may be unavailable on Android/Termux; use a proot Linux node for Sharp.'
+else
+  printf '%s\n' 'Proot Linux native modules were installed with scripts enabled; verify the [SHARP] boot diagnostic.'
+fi

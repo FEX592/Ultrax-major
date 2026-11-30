@@ -39,6 +39,10 @@ installConsoleLogger({ mode: process.env.ULTRAX_CONSOLE_MODE || 'runtime' });
     }
 })();
 
+try { require('./lib/sharpDiagnostics').logSharpDiagnostics(); } catch (error) {
+    console.warn('[SHARP] Diagnostic failed:', error.message);
+}
+
 require('./settings')
 const { Boom } = require('@hapi/boom')
 const fs = require('fs')
@@ -89,6 +93,7 @@ const { rmSync, existsSync } = require('fs')
 const { join } = require('path')
 const { createSingleFlight } = require('./lib/reconnectLifecycle')
 const { classifyDisconnect, notifySupervisorThenExit } = require('./lib/terminalLogout')
+const { cleanupRuntimeState, writeRuntimePid, clearRuntimePid } = require('./lib/runtimeStateCleanup')
 
 // Import lightweight store
 const store = require('./lib/lightweight_store')
@@ -113,6 +118,7 @@ const settings   = require('./settings')
 // location), which is exactly why this failed with zero errors in the
 // console while still generating a seemingly-valid pairing code.
 const SESSION_PATH = process.env.ULTRAX_SESSION_PATH || path.join(process.cwd(), 'session')
+try { writeRuntimePid(); } catch (error) { console.warn('[BOOT] Could not record runtime PID:', error.message); }
 // v29.1 + v30: one-code-per-pending-pairing guard. Stored INSIDE the
 // session folder (sessions/<phone>/pairing_marks/) since it's this
 // number's pairing state — it belongs with the rest of that number's
@@ -147,7 +153,7 @@ const _fsP = require('fs').promises;
 const botInfo    = require('./lib/botInfo')
 // Store flush — keep the caller's schedule (lib/lightweight_store.js now
 // debounces this itself: writes only on real changes, max once per 30s).
-setInterval(() => store.writeToFile(), settings.storeWriteInterval || 10000);
+const _storeFlushTimer = setInterval(() => store.writeToFile(), settings.storeWriteInterval || 10000);
 
 // ── Standalone-mode notice ───────────────────────────────────────────────────
 // If this file is run directly (e.g. `node index.js`) instead of through
@@ -192,10 +198,12 @@ function _heapCeilingMB() {
 }
 
 let _memoryPressureCount = 0;
+let _runtimeStopping = false;
+let _memoryMonitorTimer = null;
 const _cpuSampler = createCpuSampler();
 const _messageDispatchMetrics = createDispatchMetrics();
 let _nextResourceSampleAt = Date.now() + 60000;
-setInterval(() => {
+_memoryMonitorTimer = setInterval(() => {
     try {
         const sampledAt = Date.now();
         const schedulingLagMs = Math.max(0, sampledAt - _nextResourceSampleAt);
@@ -363,7 +371,32 @@ function cleanupSocket(sock) {
     if (_activeSocket === sock) _activeSocket = null;
 }
 
+async function clearTerminalRuntimeState() {
+    _runtimeStopping = true;
+    clearInterval(_storeFlushTimer);
+    if (_memoryMonitorTimer) clearInterval(_memoryMonitorTimer);
+    if (global._presenceInterval) {
+        clearInterval(global._presenceInterval);
+        global._presenceInterval = null;
+    }
+    if (_pairReminder.timer) {
+        clearInterval(_pairReminder.timer);
+        _pairReminder.timer = null;
+    }
+    cleanupSocket(_activeSocket);
+    try { await store.clearPersistence(); } catch (error) {
+        console.error('[SESSION] Store cleanup failed:', error.message);
+    }
+    try {
+        const removed = cleanupRuntimeState({ sessionPath: SESSION_PATH });
+        console.log(chalk.yellow(`[SESSION] Removed terminal runtime state: ${removed.join(', ') || 'none'}`));
+    } catch (error) {
+        console.error('[SESSION] Runtime state cleanup failed:', error.message);
+    }
+}
+
 async function performReconnect(reason) {
+    if (_runtimeStopping) return;
     const maxAttempts = getMaxReconnectAttempts();
     if (_reconnectAttempts >= maxAttempts) {
         console.log(chalk.red(`[RECONNECT] ❌ Max reconnect attempts (${maxAttempts}) reached. Giving up.`));
@@ -411,6 +444,7 @@ const scheduleReconnect = createSingleFlight(performReconnect, {
 });
 
 async function startXeonBotInc() {
+    if (_runtimeStopping) return null;
     try {
         // ── Load Baileys v7 (ESM) via dynamic import ─────────────────────────
         // v7 is ESM-only. We load it once and populate the module-level vars.
@@ -1351,15 +1385,8 @@ async function startXeonBotInc() {
                 // deleted, unregistered, or unable to sync linked-device data).
                 // Back up, wipe, and hand off to the cluster — reconnecting
                 // would hit the same terminal rejection or create a loop.
-                cleanupSocket(XeonBotInc);
-                backupSession();
-                pruneOldBackups();
-                try {
-                    rmSync(SESSION_PATH, { recursive: true, force: true });
-                    console.log(chalk.yellow('[SESSION] Terminal WhatsApp logout cleared — re-pair is required.'));
-                } catch (e) {
-                    console.error('[SESSION] Could not delete session:', e.message);
-                }
+                await clearTerminalRuntimeState();
+                console.log(chalk.yellow('[SESSION] Terminal WhatsApp logout cleared session, data, store, and cache — re-pair is required.'));
                 // No separate mark unlink needed — pairing_marks/ now lives
                 // inside SESSION_PATH, so the rmSync above already took the
                 // pending guard mark with it.
@@ -1487,7 +1514,12 @@ async function startXeonBotInc() {
 
 // ── Graceful shutdown — saves session + store before exit ────────────────────
 async function gracefulShutdown(signal) {
+    if (_runtimeStopping) return;
+    _runtimeStopping = true;
     console.log(chalk.yellow(`[SHUTDOWN] ${signal} received — saving state...`));
+    clearInterval(_storeFlushTimer);
+    if (_memoryMonitorTimer) clearInterval(_memoryMonitorTimer);
+    if (global._presenceInterval) { clearInterval(global._presenceInterval); global._presenceInterval = null; }
     // store.writeToFile() is async now (see lib/lightweight_store.js) — must
     // await it here, otherwise process.exit() below fires before the final
     // save actually hits disk and the write is silently lost.
@@ -1496,6 +1528,7 @@ async function gracefulShutdown(signal) {
     // sync disk work per message. Flush only on a controlled shutdown.
     try { botNetwork.flushPendingUserRegistrySave(); } catch (_) {}
     cleanupSocket(_activeSocket);
+    clearRuntimePid();
     // Mark as manually turned off so next connect shows "back online" message
     try { fs.writeFileSync('./data/.was_off', '1'); } catch (_) {}
     console.log(chalk.green('[SHUTDOWN] Clean exit.'));
