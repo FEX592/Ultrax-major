@@ -60,6 +60,9 @@ const getClientPayload = (config) => {
     if (!config.browser[1].toLocaleLowerCase().includes('android')) {
         payload.webInfo = getWebInfo(config);
     }
+    if (config.pushName) {
+        payload.pushName = config.pushName;
+    }
     return payload;
 };
 export const generateLoginNode = (userJid, config) => {
@@ -108,9 +111,7 @@ export const generateRegistrationNode = ({ registrationId, signedPreKey, signedI
             supportMessageAssociation: true,
             supportGroupHistory: false,
             onDemandReady: undefined,
-            supportGuestChat: undefined,
-            supportOmittedConversationIndex: true,
-            supportUniversalReachChat: true
+            supportGuestChat: undefined
         },
         version: {
             primary: 10,
@@ -202,7 +203,8 @@ export const configureSuccessfulPairing = (stanza, { advSecretKey, signedIdentit
         account,
         me: { id: jid, name: bizName, lid },
         signalIdentities: [...(signalIdentities || []), identity],
-        platform: platformNode?.attrs.name
+        platform: platformNode?.attrs.name,
+        registered: true
     };
     return {
         creds: authUpdate,

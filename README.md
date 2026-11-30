@@ -9,7 +9,7 @@ This repository contains the ULTRAX-MAJOR bot source. Runtime credentials and pe
 3. Review [ULTRAX_SETUP.md](ULTRAX_SETUP.md) for runtime and Termux notes.
 4. Start with `npm start`.
 
-Each `npm start` runs `npm i plogme --no-save` before launching, keeping the Baileys-compatible package on the latest npm publication without replacing the manifest with a resolved version. Set `ULTRAX_SKIP_BAILEYS_UPDATE=1` for an offline or emergency start with the currently installed package.
+This branch vendors the audited Baileys-compatible `plogme` package under `vendor/plogme` and loads it directly. Startup only verifies that local copy; it does not run a network update or overwrite it.
 
 ### Fresh Termux installation
 
@@ -43,3 +43,11 @@ ultrax reset session --yes # non-interactive fresh-pair reset
 - Incoming ciphertext-only messages are logged and skipped safely; the linked-device session is preserved and retry counters are not reset on unrelated messages.
 
 WhatsApp cannot dispatch a command from a message Baileys cannot decrypt. Missing or invalid Signal keys must be repaired by WhatsApp/Baileys; this code does not claim to recover plaintext.
+
+## Vendored plogme audit and fixes
+
+The files under `vendor/plogme/` belong to the `plogme` Baileys fork and are included here as a vendored, locally loaded copy. They are not original ULTRAX-MAJOR bot code. The same vendored plogme files are also published on the separate `plogme` branch for isolated Baileys review.
+
+The audit compared `plogme@2.2.16` with `wolfsocket@1.1.0`. The vendored copy includes the wolfsocket-style view-once sender retry for retryable `view_once` unavailable messages. It also includes the Android pairing fixes: the login payload preserves `pushName`, unsupported Android history capability flags were removed, and successful pairing now persists `creds.registered: true`. These changes target the Android session that paired successfully, remained stuck loading, and then disconnected with `401 conflict`.
+
+The package remains under the upstream `plogme` license and attribution. Changes to vendored files should be reviewed as Baileys/plogme changes, while changes outside `vendor/plogme/` are ULTRAX-MAJOR integration changes.
