@@ -207,9 +207,14 @@ async function downloadViaYouTubeMatch(title, artist) {
         console.log('[Spotify] yt-dlp YouTube search returned', results.length, 'candidate(s)');
     } catch (err) {
         console.warn('[Spotify] yt-dlp YouTube search failed, using metadata search:', err.message);
+    }
+    if (!Array.isArray(results) || results.length === 0) {
+        if (Array.isArray(results)) {
+            console.warn('[Spotify] yt-dlp YouTube search returned no candidates, using metadata search');
+        }
         results = await youtubeApi.search(query, 3);
     }
-    if (!results.length) throw new Error('No matching track found');
+    if (!results?.length) throw new Error('No matching track found');
     return await getAudioBuffer(results[0].url);
 }
 

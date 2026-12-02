@@ -9,6 +9,13 @@ const Module = require('node:module');
     let youtubeiSearchCalls = 0;
     let ytSearchCalls = 0;
     let ytSearchAvailable = false;
+    const youtubeRequestOptions = [];
+    const fakeHttps = {
+        request(options) {
+            youtubeRequestOptions.push(options);
+            return { end() {} };
+        }
+    };
     const fakeClient = {
         async search(query, options) {
             youtubeiSearchCalls += 1;
@@ -27,6 +34,7 @@ const Module = require('node:module');
 
     Module._load = function (request, parent, isMain) {
         if (request === 'axios') return {};
+        if (request === 'https') return fakeHttps;
         if (request === 'youtubei.js') {
             return {
                 Innertube: {
@@ -42,6 +50,7 @@ const Module = require('node:module');
             if (!ytSearchAvailable) throw new Error('not installed in this test');
             return async query => {
                 ytSearchCalls += 1;
+                fakeHttps.request({ hostname: 'www.youtube.com', path: '/results' });
                 return {
                     videos: [{
                         videoId: `yt-${query}`,
@@ -78,6 +87,8 @@ const Module = require('node:module');
         const { search: searchWithYtSearch } = require('./lib/youtubeApi');
         const [ytResult] = await searchWithYtSearch('direct dependency', 1);
         assert.equal(ytSearchCalls, 1, 'installed yt-search dependency should be invoked');
+        assert.equal(youtubeRequestOptions[0].maxHeaderSize, 65536,
+            'YouTube HTTPS requests should use the larger response-header limit');
         assert.equal(ytResult.id, 'yt-direct dependency');
         assert.equal(ytResult.title, 'yt-search result for direct dependency');
 
