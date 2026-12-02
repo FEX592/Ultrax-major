@@ -165,7 +165,13 @@ importers:
       youtubei.js:
         specifier: 6.4.1
         version: 6.4.1
+      yt-search:
+        specifier: 2.13.1
+        version: 2.13.1
     optionalDependencies:
+      '@napi-rs/canvas-android-arm64':
+        specifier: 0.1.53
+        version: 0.1.53
       ffmpeg-static:
         specifier: 5.2.0
         version: 5.2.0
@@ -195,6 +201,7 @@ packages:
   '@distube/ytdl-core@4.16.12':
     resolution: {integrity: sha512-/NR8Jur1Q4E2oD+DJta7uwWu7SkqdEkhwERt7f4iune70zg7ZlLLTOHs1+jgg3uD2jQjpdk7RGC16FqstG4RsA==}
     engines: {node: '>=20.18.1'}
+    deprecated: Upgrade to @distube/ytdl-core@latest
 
   '@fastify/busboy@2.1.1':
     resolution: {integrity: sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA==}

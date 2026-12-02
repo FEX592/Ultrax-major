@@ -4,11 +4,14 @@ const Module = require('node:module');
 
 (async () => {
     const originalLoad = Module._load;
+    const apiPath = require.resolve('./lib/youtubeApi');
     let createCalls = 0;
-    let searchCalls = 0;
+    let youtubeiSearchCalls = 0;
+    let ytSearchCalls = 0;
+    let ytSearchAvailable = false;
     const fakeClient = {
         async search(query, options) {
-            searchCalls += 1;
+            youtubeiSearchCalls += 1;
             assert.equal(options.type, 'video');
             return {
                 videos: [{
@@ -35,7 +38,23 @@ const Module = require('node:module');
                 }
             };
         }
-        if (request === 'yt-search') throw new Error('not installed in this test');
+        if (request === 'yt-search') {
+            if (!ytSearchAvailable) throw new Error('not installed in this test');
+            return async query => {
+                ytSearchCalls += 1;
+                return {
+                    videos: [{
+                        videoId: `yt-${query}`,
+                        url: `https://www.youtube.com/watch?v=yt-${query}`,
+                        title: `yt-search result for ${query}`,
+                        author: { name: 'yt-search channel' },
+                        thumbnail: 'https://example.com/yt-thumb.jpg',
+                        seconds: 60,
+                        timestamp: '1:00'
+                    }]
+                };
+            };
+        }
         return originalLoad.call(this, request, parent, isMain);
     };
 
@@ -47,13 +66,23 @@ const Module = require('node:module');
         ]);
 
         assert.equal(createCalls, 1, 'concurrent searches should share one Innertube session creation');
-        assert.equal(searchCalls, 2, 'both searches should reach the initialized youtubei client');
+        assert.equal(youtubeiSearchCalls, 2, 'youtubei fallback should handle both searches');
         assert.equal(first[0].id, 'video-first query');
         assert.equal(first[0].title, 'Result for first query');
         assert.equal(second[0].id, 'video-second query');
+
+        ytSearchAvailable = true;
+        delete require.cache[apiPath];
+        const { search: searchWithYtSearch } = require('./lib/youtubeApi');
+        const [ytResult] = await searchWithYtSearch('direct dependency', 1);
+        assert.equal(ytSearchCalls, 1, 'installed yt-search dependency should be invoked');
+        assert.equal(ytResult.id, 'yt-direct dependency');
+        assert.equal(ytResult.title, 'yt-search result for direct dependency');
+
         console.log('youtube search regression tests passed');
     } finally {
         Module._load = originalLoad;
+        delete require.cache[apiPath];
     }
 })().catch(error => {
     console.error(error);
