@@ -14,7 +14,7 @@
     "prestart": "npm run update:bailey && npm run update:ytdlp",
     "start": "node --max-http-header-size=65536 --expose-gc --max-old-space-size=768 --experimental-loader ./lib/channelPolicyHook.mjs index.js",
     "start:single": "npm start",
-    "test": "node test_runtime_state.js && node test_view_once_media.js && node test_rblock_behavior.js && node test_youtube_search.js && node test_spotify_youtube_fallback.js",
+    "test": "node test_runtime_state.js && node test_view_once_media.js && node test_rblock_behavior.js && node test_youtube_search.js && node test_spotify_youtube_fallback.js && node test_env_manager.js",
     "postinstall": "node -e \"\""
   },
   "keywords": [

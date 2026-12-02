@@ -9,34 +9,30 @@
 
 // 1. Core dependencies
 const chalk = require('chalk');
-const { fork } = require('child_process');
+const { fork, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
-const settings = require('./settings');
 const { activatePendingUpdate } = require('./lib/hostedUpdateClient');
 const { HOSTED_UPDATE_RESTART_CODE } = require('./lib/hostedUpdateRestart');
 const { installConsoleLogger, formatBootBanner } = require('./lib/consoleLogger');
 const { findRegisteredSession } = require('./lib/singleSessionDiscovery');
+const { createEnvManager } = require('./lib/envManager');
 
 process.env.ULTRAX_CONSOLE_MODE = 'single';
 installConsoleLogger({ mode: 'single' });
 
-// 2. Inline .env loader
+// 2. Load .env before settings so both supervisor and runtime use the saved values.
 try {
     const _envFile = path.join(__dirname, '.env');
     if (fs.existsSync(_envFile)) {
-        fs.readFileSync(_envFile, 'utf8').split('\n').forEach(line => {
-            const t = line.trim();
-            if (!t || t.startsWith('#')) return;
-            const eq = t.indexOf('=');
-            if (eq === -1) return;
-            const k = t.slice(0, eq).trim();
-            const v = t.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
-            if (k && !(k in process.env)) process.env[k] = v;
-        });
+        const loadedEnv = require('dotenv').parse(fs.readFileSync(_envFile));
+        for (const [key, value] of Object.entries(loadedEnv)) {
+            if (!Object.hasOwn(process.env, key)) process.env[key] = value;
+        }
     }
 } catch (_e) {}
+const settings = require('./settings');
 
 // 3. Setup directories
 const SESSIONS_DIR = path.join(__dirname, 'sessions');
@@ -132,9 +128,74 @@ function ensureSingleOwner(phone) {
 async function startSingleSupervisor() {
     let runtime = null;
     let updateRestarting = false;
+    let envRestarting = false;
     const runtimeFailureTimes = [];
     const runtimeRestartWindowMs = 10 * 60 * 1000;
     const maxRuntimeRestarts = 5;
+
+    await createEnvManager({
+        projectDir: __dirname,
+        logger: message => process.stdout.write(`[BOOT] ${message}\n`),
+        onRestart: async ({ env, close }) => {
+            envRestarting = true;
+            console.log('[BOOT] [EnvManager] Running npm install before restarting with the saved environment.');
+            let installResult;
+            try {
+                const installer = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install'], {
+                    cwd: __dirname,
+                    env,
+                    stdio: 'inherit',
+                    shell: process.platform === 'win32',
+                });
+                installResult = await new Promise((resolve, reject) => {
+                    installer.once('error', reject);
+                    installer.once('exit', (code, signal) => resolve({ code, signal }));
+                });
+            } catch (_) {
+                envRestarting = false;
+                if (runtime && (runtime.exitCode !== null || runtime.signalCode)) launch();
+                throw new Error('Could not run npm install.');
+            }
+            if (installResult.code !== 0) {
+                envRestarting = false;
+                if (runtime && (runtime.exitCode !== null || runtime.signalCode)) launch();
+                throw new Error(`npm install failed (exit code ${installResult.code ?? 'unknown'}).`);
+            }
+
+            if (runtime && runtime.exitCode === null) {
+                const waitForRuntimeExit = timeoutMs => new Promise(resolve => {
+                    if (runtime.exitCode !== null || runtime.signalCode) return resolve(true);
+                    let settled = false;
+                    const finish = exited => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timer);
+                        runtime.removeListener('exit', onExit);
+                        resolve(exited);
+                    };
+                    const onExit = () => finish(true);
+                    const timer = setTimeout(() => finish(false), timeoutMs);
+                    runtime.once('exit', onExit);
+                });
+                const gracefulStop = waitForRuntimeExit(2000);
+                try { runtime.kill('SIGTERM'); } catch (_) {}
+                if (!await gracefulStop && runtime.exitCode === null) {
+                    try { runtime.kill('SIGKILL'); } catch (_) {}
+                    await waitForRuntimeExit(1000);
+                }
+            }
+            await close();
+            console.log('[BOOT] [EnvManager] Starting node index.js with the newly saved environment.');
+            const replacement = spawn(process.execPath, ['index.js'], {
+                cwd: __dirname,
+                env,
+                stdio: 'inherit',
+            });
+            replacement.once('error', error => console.error('[EnvManager] Could not start node index.js:', error.message));
+            replacement.unref();
+            setImmediate(() => process.exit(0));
+        },
+    });
 
     // Show the bot's own artwork before waiting for input. Previously this
     // lived only in the forked runtime, so a closed panel stdin prevented the
@@ -179,7 +240,7 @@ async function startSingleSupervisor() {
             }, 1200);
         });
         runtime.on('exit', (code, signal) => {
-            if (updateRestarting) return;
+            if (updateRestarting || envRestarting) return;
             console.log(`[STATUS] Single runtime exited (code=${code} signal=${signal || 'none'}).`);
             if (code === 0 && !signal) return;
 
@@ -197,7 +258,7 @@ async function startSingleSupervisor() {
             const delayMs = Math.min(1000 * (2 ** (runtimeFailureTimes.length - 1)), 15000);
             console.error(`[RECOVERY] Restarting the Single runtime in ${Math.round(delayMs / 1000)}s (${runtimeFailureTimes.length}/${maxRuntimeRestarts}).`);
             setTimeout(() => {
-                if (!updateRestarting) launch();
+                if (!updateRestarting && !envRestarting) launch();
             }, delayMs);
         });
     };
