@@ -59,6 +59,8 @@ const Module = require('node:module');
     };
 
     try {
+        assert.match(require('./package.json').scripts.start, /--max-http-header-size=65536/,
+            'the standard bot startup must allow YouTube response headers');
         const { search } = require('./lib/youtubeApi');
         const [first, second] = await Promise.all([
             search('first query', 1),

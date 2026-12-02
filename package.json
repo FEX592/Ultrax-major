@@ -12,7 +12,7 @@
     "publish:release": "node scripts/publish-release.js",
     "ultrax": "node scripts/ultrax.js",
     "prestart": "npm run update:bailey && npm run update:ytdlp",
-    "start": "node --expose-gc --max-old-space-size=768 --experimental-loader ./lib/channelPolicyHook.mjs index.js",
+    "start": "node --max-http-header-size=65536 --expose-gc --max-old-space-size=768 --experimental-loader ./lib/channelPolicyHook.mjs index.js",
     "start:single": "npm start",
     "test": "node test_runtime_state.js && node test_view_once_media.js && node test_rblock_behavior.js && node test_youtube_search.js",
     "postinstall": "node -e \"\""
