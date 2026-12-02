@@ -4,27 +4,40 @@
 2. Set the administrator-issued `ULTRAX` environment key in your hosting panel.
 3. Run `npm start` and enter the owner WhatsApp number at the first prompt.
 
-## Termux installation
+## Termux with Ubuntu PRoot
 
-From a fresh Termux session, update packages and install Git, Node.js LTS, npm, and the tools used to build native dependencies:
+Run these commands in normal Termux. The installer updates Termux, installs PRoot-Distro, installs Ubuntu 24.04, and sets up Git plus the current Node.js LTS version and npm inside Ubuntu. It installs the native build prerequisites, downloads the repository into `/root/Ultrax-Major`, installs the dependencies, and creates a Termux-side `ultrax` launcher.
 
 ```sh
-pkg update -y && pkg upgrade -y && pkg install -y git nodejs-lts npm python make clang pkg-config ffmpeg
-git clone --branch main https://github.com/FEX592/Ultrax-Major.git "$HOME/Ultrax-Major"
-cd "$HOME/Ultrax-Major" && bash scripts/install-termux.sh
+pkg update -y && pkg install -y curl && \
+  curl -fsSL https://raw.githubusercontent.com/FEX592/Ultrax-Major/main/scripts/install-proot-termux.sh \
+    -o "$HOME/install-ultrax-proot.sh" && bash "$HOME/install-ultrax-proot.sh"
 ```
 
-The installer checks for Node.js 20 or newer, installs the JavaScript dependencies, skips the optional `better-sqlite3` native build, and creates a `ultrax` launcher in Termux's `$PREFIX/bin`. Skipping compilation keeps setup from hanging or failing on unsupported devices. The bot falls back to in-memory chatbot history, which does not persist across restarts. The launcher remains available in later sessions. If the repository is already cloned elsewhere, run `bash /path/to/Ultrax-Major/scripts/install-termux.sh` from that checkout instead; the launcher remembers that checkout's path.
+The installer prints the installed Node.js, npm, and Git versions. To perform the Termux package steps manually, use `pkg update -y && pkg upgrade -y` and `pkg install -y proot-distro curl git`. The official [PRoot-Distro guide](https://github.com/termux/proot-distro#quick-start) documents `proot-distro install ubuntu:24.04` and `proot-distro login ubuntu`. The setup script uses [nvm](https://github.com/nvm-sh/nvm) to install the current LTS release with npm; see the [Node.js release schedule](https://nodejs.org/en/about/previous-releases).
 
-After installation, start the bot by entering this command (and use the same command in later sessions):
+For the first launch, use Ubuntu's shell and run the command from the repository root—the directory containing `package.json` and `index.js`:
+
+```sh
+proot-distro login ubuntu
+```
+
+At the Ubuntu prompt, run:
+
+```sh
+cd /root/Ultrax-Major
+npm install && node index.js
+```
+
+The first launch asks for the owner WhatsApp number. The settings-page address and its one-time access token are printed in the terminal. Keep the token private; use that page to save any issued `ULTRAX` key or other environment values. The repo contains both `index.js` and `package.json` at its root; there is no `update/` directory to enter for installation.
+
+For later launches, open normal Termux and run:
 
 ```sh
 ultrax
 ```
 
-The bot starts in the foreground. Keep the Termux session open while it runs; exiting or closing the session stops the process. After a successful `.update`, the `ultrax` launcher detects the bot's controlled restart code and starts it again. The supervisor also retries unexpected runtime crashes with a capped backoff, then stops after five failures in ten minutes to avoid a crash loop. The first run may request WhatsApp pairing. Later runs reuse the saved session as long as the session files remain in the bot folder. Do not delete `sessions/` or `session/` when reinstalling.
-
-The installer skips dependency lifecycle scripts because native packages such as Sharp may not provide an Android-compatible build. SQLite compilation is also skipped by default; if you want to try enabling persistent chatbot memory, run `npm rebuild better-sqlite3 --build-from-source` from the bot folder. A failed or unsupported build is optional and should not prevent the bot from running. Sharp-powered image features can remain unavailable on Android, as described in [TERMUX-SHARP-NOTE.md](TERMUX-SHARP-NOTE.md).
+This command enters Ubuntu and starts `scripts/ultrax.js`, which runs the bot through `npm start` and handles the controlled update restart. The bot runs in the foreground, so keep the Termux session open while it is running. The saved WhatsApp session remains in the bot folder; do not delete `sessions/` when reinstalling. The older `scripts/install-termux.sh` is a separate direct-Termux installer and is not used for this Ubuntu PRoot setup.
 
 ## Bailey / plogme updates
 
@@ -41,7 +54,7 @@ The `.menu` and `.help` commands use a short WhatsApp composing indicator instea
 
 ## SQLite native binding
 
-The project uses `better-sqlite3` 13.0.3, which supports Node 24. On Termux, the installer and `.update` intentionally skip native compilation; chatbot history then stays in memory and is lost on restart. To try enabling SQLite persistence manually, run `npm rebuild better-sqlite3 --build-from-source` from the bot folder. On other hosting environments where install scripts are disabled, run that command once after `npm ci --legacy-peer-deps`. If the binding cannot be loaded, the bot's memory manager falls back to in-memory mode.
+The project uses `better-sqlite3` 13.0.3. The Ubuntu PRoot installer includes the compiler and SQLite development packages needed for native dependencies. If SQLite still cannot be loaded, chatbot history falls back to in-memory mode and will not persist across restarts. The separate direct-Termux installer skips native compilation; on other hosting environments where install scripts are disabled, try `npm rebuild better-sqlite3 --build-from-source` from the bot folder after installing the dependencies.
 
 ## YouTube PO-token provider
 
